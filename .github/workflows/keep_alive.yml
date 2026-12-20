@@ -1,0 +1,15 @@
+name: Keep Render App Alive
+
+on:
+  schedule:
+    # Ping every 12 minutes to prevent Render free-tier sleep
+    - cron: "*/12 * * * *"
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping BrainSprint Daily Health Endpoint
+        run: |
+          curl -fsS -m 20 https://brainsprint-daily.onrender.com/api/health || curl -fsS -m 20 https://brainsprint-daily.onrender.com/
