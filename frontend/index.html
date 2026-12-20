@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BrainSprint Daily — 60s Skill Quiz</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
   <style>
     :root {
       --bg: #0b1020;
@@ -208,7 +209,7 @@
       </div>
       <button class="btn btn-primary" onclick="shareScore()">📤 Share Score Card</button>
       <div class="btn-row">
-        <button class="btn btn-warn" onclick="claimAdBonus('double_coins')">📺 Ad: +25 🪙</button>
+        <button class="btn btn-warn" onclick="watchRewardedAd('double_coins')">📺 2x Coins (Watch Ad)</button>
         <button class="btn btn-secondary" onclick="copyReferral()">🔗 Copy Referral</button>
       </div>
       <button class="btn btn-secondary" onclick="backHome()">🏠 Back to Home</button>
@@ -222,9 +223,9 @@
         <h3>🛒 Perks &amp; Boosts</h3>
         <button class="pill" style="cursor:pointer;color:#fff" onclick="closeShop()">✕</button>
       </div>
-      <button class="btn btn-warn" onclick="claimAdBonus('hint')">📺 Watch Rewarded Ad → +1 Hint</button>
-      <button class="btn btn-primary" onclick="buyStarsItem('streak_freeze')">⭐ 15 Stars → Streak Freeze</button>
-      <button class="btn btn-primary" onclick="buyStarsItem('hint_bundle')">⭐ 10 Stars → Hint Bundle (+3)</button>
+      <button class="btn btn-warn" onclick="watchRewardedAd('hint')">📺 Watch Ad → +1 Free Hint</button>
+      <button class="btn btn-primary" onclick="buyStarsInvoice('streak_freeze')">⭐ Buy Streak Freeze (25 ⭐)</button>
+      <button class="btn btn-primary" onclick="buyStarsInvoice('hint_pack_5')">⭐ Buy 5 Hints (50 ⭐)</button>
       <button class="btn btn-secondary" onclick="buyCoinsItem('streak_freeze')">🪙 50 Coins → Streak Freeze</button>
     </div>
   </div>
@@ -238,6 +239,7 @@
     let state = {
       initData: tg ? tg.initData : "",
       user: { telegram_id: "dev_user_1", username: "dev_player", streak: 0, best_streak: 0, total_score: 0, coins: 0, hints_left: 1, streak_freezes: 0 },
+      monetization: { adsgram_block_id: "", monetag_zone_id: "", stars_enabled: false },
       questions: [],
       alreadyPlayed: false,
       currentIdx: 0,
@@ -291,6 +293,13 @@
         startBtn.disabled = false;
         startBtn.textContent = "⚡ Start 60s Sprint";
       }
+    }
+
+    async function loadMonetizationConfig() {
+      try {
+        const res = await fetch("/api/config/monetization");
+        if (res.ok) state.monetization = await res.json();
+      } catch (_) {}
     }
 
     async function loadDailyQuiz() {
@@ -399,7 +408,7 @@
       const q = state.questions[state.currentIdx];
       if (!q) return;
       if (state.user.hints_left <= 0) {
-        await claimAdBonus("hint");
+        await watchRewardedAd("hint");
         return;
       }
       try {
@@ -481,15 +490,31 @@
     function openShop() { document.getElementById("shop-modal").classList.remove("hidden"); }
     function closeShop() { document.getElementById("shop-modal").classList.add("hidden"); }
 
-    async function claimAdBonus(bonusType) {
+    async function watchRewardedAd(rewardType) {
+      const blockId = state.monetization && state.monetization.adsgram_block_id;
+      if (blockId && window.Adsgram) {
+        try {
+          const AdController = window.Adsgram.init({ blockId });
+          await AdController.show();
+        } catch (err) {
+          showToast("Ad was closed early — no reward granted.");
+          return;
+        }
+      } else {
+        showToast("Test Mode: Adsgram not configured yet, granting test reward...");
+      }
+      await claimAdReward(rewardType);
+    }
+
+    async function claimAdReward(rewardType) {
       try {
-        const res = await fetch("/api/reward/ad-bonus", {
+        const res = await fetch("/api/rewards/claim-ad", {
           method: "POST",
           headers: apiHeaders(),
-          body: JSON.stringify({ init_data: state.initData || null, bonus_type: bonusType }),
+          body: JSON.stringify({ init_data: state.initData || null, reward_type: rewardType }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Ad bonus failed");
+        if (!res.ok) throw new Error(data.detail || "Ad reward failed");
         state.user = data.user;
         renderUser();
         showToast(data.message);
@@ -498,8 +523,36 @@
       }
     }
 
-    async function buyStarsItem(item) {
-      await buyItem(item, "stars");
+    async function buyStarsInvoice(item) {
+      try {
+        const res = await fetch("/api/stars/create-invoice", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({ init_data: state.initData || null, item }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Invoice creation failed");
+        if (!data.invoice_link) {
+          showToast(data.message || "Telegram Stars is not configured yet.");
+          return;
+        }
+        if (tg && typeof tg.openInvoice === "function") {
+          tg.openInvoice(data.invoice_link, (status) => {
+            if (status === "paid") {
+              showToast("Payment received! Updating perks...");
+              loadDailyQuiz();
+            } else if (status === "cancelled") {
+              showToast("Stars payment cancelled.");
+            } else if (status === "failed") {
+              showToast("Stars payment failed.");
+            }
+          });
+        } else {
+          showToast("Open inside Telegram to complete Stars payment.");
+        }
+      } catch (e) {
+        showToast(e.message);
+      }
     }
 
     async function buyCoinsItem(item) {
@@ -523,6 +576,7 @@
       }
     }
 
+    loadMonetizationConfig();
     loadDailyQuiz();
   </script>
 </body>

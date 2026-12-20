@@ -67,6 +67,14 @@ class Referral(SQLModel, table=True):
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
+class AdRewardLog(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    reward_date: str = Field(index=True)
+    reward_type: str
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
 class SubmitQuizRequest(BaseModel):
     init_data: Optional[str] = None
     telegram_id: Optional[str] = None
@@ -87,6 +95,18 @@ class StarsBuyRequest(BaseModel):
     telegram_id: Optional[str] = None
     item: str  # "streak_freeze" or "hint_bundle"
     payment_method: str = "stars"  # "stars" (mock/ready) or "coins"
+
+
+class ClaimAdRequest(BaseModel):
+    init_data: Optional[str] = None
+    telegram_id: Optional[str] = None
+    reward_type: str = "hint"  # "hint" or "double_coins"
+
+
+class CreateInvoiceRequest(BaseModel):
+    init_data: Optional[str] = None
+    telegram_id: Optional[str] = None
+    item: str  # "streak_freeze" or "hint_pack_5"
 
 
 class ReferralRequest(BaseModel):
@@ -410,6 +430,15 @@ def health(session: Session = Depends(get_session)):
     }
 
 
+@app.get("/api/config/monetization")
+def get_monetization_config():
+    return {
+        "adsgram_block_id": os.getenv("ADSGRAM_BLOCK_ID", "").strip(),
+        "monetag_zone_id": os.getenv("MONETAG_ZONE_ID", "").strip(),
+        "stars_enabled": bool(os.getenv("TELEGRAM_BOT_TOKEN", "").strip()),
+    }
+
+
 @app.get("/api/daily-quiz")
 def get_daily_quiz(
     init_data: Optional[str] = None,
@@ -605,6 +634,132 @@ def reward_ad_bonus(
     session.commit()
     session.refresh(user)
     return {"status": "ok", "message": message, "user": serialize_user(user)}
+
+
+@app.post("/api/rewards/claim-ad")
+def claim_rewarded_ad(
+    payload: ClaimAdRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data or x_telegram_init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
+    user = get_or_create_user(session, tg_user)
+
+    if payload.reward_type not in ("hint", "double_coins"):
+        raise HTTPException(status_code=400, detail="Invalid reward_type")
+
+    today = date.today().isoformat()
+    daily_limit = int(os.getenv("AD_REWARD_DAILY_LIMIT", "5"))
+    today_claims = session.exec(
+        select(AdRewardLog).where(
+            AdRewardLog.user_id == user.id,
+            AdRewardLog.reward_date == today,
+        )
+    ).all()
+    if len(today_claims) >= daily_limit:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Daily rewarded ad limit reached ({daily_limit}/day). Try again tomorrow!",
+        )
+
+    if payload.reward_type == "hint":
+        user.hints_left += 1
+        message = "+1 Free Hint added via rewarded ad"
+    else:
+        user.coins += 25
+        message = "+25 Bonus Coins added via rewarded ad"
+
+    session.add(user)
+    session.add(
+        AdRewardLog(
+            user_id=user.id,
+            reward_date=today,
+            reward_type=payload.reward_type,
+        )
+    )
+    session.commit()
+    session.refresh(user)
+    return {
+        "status": "ok",
+        "message": message,
+        "remaining_today": max(0, daily_limit - len(today_claims) - 1),
+        "user": serialize_user(user),
+    }
+
+
+@app.post("/api/stars/create-invoice")
+def create_stars_invoice(
+    payload: CreateInvoiceRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data or x_telegram_init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
+    user = get_or_create_user(session, tg_user)
+
+    catalog = {
+        "streak_freeze": {
+            "title": "Streak Freeze",
+            "description": "Protect your BrainSprint Daily streak for 1 missed day.",
+            "stars": 25,
+        },
+        "hint_pack_5": {
+            "title": "5 Hints Pack",
+            "description": "Add +5 hints to eliminate wrong answers in BrainSprint Daily.",
+            "stars": 50,
+        },
+    }
+    if payload.item not in catalog:
+        raise HTTPException(status_code=400, detail="Unknown Stars item")
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        return {
+            "status": "unavailable",
+            "item": payload.item,
+            "invoice_link": None,
+            "message": "TELEGRAM_BOT_TOKEN is not configured yet. Set it in Render to enable Telegram Stars.",
+        }
+
+    spec = catalog[payload.item]
+    api_url = f"https://api.telegram.org/bot{bot_token}/createInvoiceLink"
+    req_body = json.dumps(
+        {
+            "title": spec["title"],
+            "description": spec["description"],
+            "payload": json.dumps({"item": payload.item, "telegram_id": user.telegram_id}),
+            "currency": "XTR",
+            "prices": [{"label": spec["title"], "amount": spec["stars"]}],
+        }
+    ).encode("utf-8")
+    req = urllib_request.Request(
+        api_url,
+        data=req_body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib_request.urlopen(req, timeout=10) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+    except urllib_error.HTTPError as exc:
+        err_text = exc.read().decode("utf-8", errors="replace")
+        raise HTTPException(status_code=502, detail=f"Telegram API error: {err_text}")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to create Stars invoice: {exc}")
+
+    if not result.get("ok") or not result.get("result"):
+        raise HTTPException(
+            status_code=502,
+            detail=result.get("description", "Telegram createInvoiceLink failed"),
+        )
+
+    return {
+        "status": "ok",
+        "item": payload.item,
+        "stars": spec["stars"],
+        "invoice_link": result["result"],
+    }
 
 
 @app.post("/api/stars/buy")
