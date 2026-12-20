@@ -6,6 +6,8 @@ import random
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
+from urllib import error as urllib_error
+from urllib import request as urllib_request
 from urllib.parse import parse_qsl
 
 from fastapi import Depends, FastAPI, Header, HTTPException
@@ -685,4 +687,77 @@ def track_referral(
         "referrer_id": referrer.telegram_id,
         "referred_id": referred.telegram_id,
         "user": serialize_user(referred),
+    }
+
+
+@app.post("/api/admin/send-daily-reminders")
+def send_daily_reminders(
+    x_admin_secret: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    admin_secret = os.getenv("ADMIN_SECRET", "").strip()
+    if admin_secret and x_admin_secret != admin_secret:
+        raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Secret")
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    app_url = os.getenv("APP_URL", "https://brainsprint-daily.onrender.com").strip()
+    today_str = date.today().isoformat()
+
+    users = session.exec(select(User)).all()
+    pending_users = [u for u in users if u.last_played_date != today_str]
+
+    sent = 0
+    skipped = 0
+
+    if not bot_token:
+        return {
+            "status": "ok",
+            "date": today_str,
+            "sent": 0,
+            "skipped": len(pending_users),
+            "note": "TELEGRAM_BOT_TOKEN not configured",
+        }
+
+    api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    for user in pending_users:
+        if not user.telegram_id.lstrip("-").isdigit():
+            skipped += 1
+            continue
+
+        msg_text = (
+            f"🔥 Day {user.streak + 1} Ready! Don't lose your {user.streak}-day streak. "
+            "Finish today's 60s BrainSprint now!"
+        )
+        body = json.dumps(
+            {
+                "chat_id": user.telegram_id,
+                "text": msg_text,
+                "reply_markup": {
+                    "inline_keyboard": [
+                        [{"text": "Play Now (60s)", "web_app": {"url": app_url}}]
+                    ]
+                },
+            }
+        ).encode("utf-8")
+
+        req = urllib_request.Request(
+            api_url,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib_request.urlopen(req, timeout=10) as resp:
+                if resp.status == 200:
+                    sent += 1
+                else:
+                    skipped += 1
+        except (urllib_error.URLError, urllib_error.HTTPError, TimeoutError):
+            skipped += 1
+
+    return {
+        "status": "ok",
+        "date": today_str,
+        "sent": sent,
+        "skipped": skipped,
     }
