@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BrainSprint Daily — 60s Skill Quiz</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #131b31;
+      --surface-2: #1a2440;
+      --border: #263357;
+      --text: #f3f6ff;
+      --muted: #93a4cc;
+      --accent: #6c7bff;
+      --accent-2: #22d3ee;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #182246 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 14px;
+    }
+    .app { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px 14px;
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.2px; }
+    .brand span { color: var(--accent-2); }
+    .pills { display: flex; gap: 8px; align-items: center; }
+    .pill {
+      background: var(--surface-2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 5px 10px; font-size: 0.82rem; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--surface); padding: 5px; border-radius: 14px; border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 9px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .tab-btn.active { background: var(--accent); color: #fff; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .hidden { display: none !important; }
+    .streak-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: linear-gradient(135deg, #1f2a4d, #17203a);
+      border: 1px solid #304173; border-radius: 14px; padding: 14px;
+    }
+    .streak-num { font-size: 1.5rem; font-weight: 800; color: var(--warn); }
+    .subtext { font-size: 0.82rem; color: var(--muted); }
+    .level-map {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      padding: 10px 6px; background: var(--surface-2); border-radius: 12px;
+    }
+    .lvl-node {
+      flex: 1; text-align: center; padding: 8px 4px; border-radius: 10px;
+      font-size: 0.75rem; font-weight: 700; border: 1px solid var(--border);
+      color: var(--muted); background: #10172b;
+    }
+    .lvl-node.done { background: rgba(34, 197, 94, 0.16); border-color: var(--success); color: #86efac; }
+    .lvl-node.current { background: rgba(108, 123, 255, 0.22); border-color: var(--accent); color: #fff; }
+    .btn {
+      width: 100%; border: none; border-radius: 14px; padding: 14px 16px;
+      font-size: 0.98rem; font-weight: 700; cursor: pointer; transition: transform 0.1s ease, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), #4f46e5); color: #fff; }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-warn { background: linear-gradient(135deg, #f59e0b, #d97706); color: #111827; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .quiz-head { display: flex; justify-content: space-between; align-items: center; }
+    .timer {
+      font-size: 1.1rem; font-weight: 800; color: var(--accent-2);
+      background: var(--surface-2); padding: 6px 12px; border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+    .timer.low { color: var(--danger); border-color: var(--danger); }
+    .progress-wrap { width: 100%; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); width: 0%; transition: width 0.25s; }
+    .cat-tag {
+      display: inline-block; align-self: flex-start;
+      background: rgba(34, 211, 238, 0.14); color: var(--accent-2);
+      border: 1px solid rgba(34, 211, 238, 0.35); border-radius: 999px;
+      padding: 4px 10px; font-size: 0.75rem; font-weight: 700;
+    }
+    .q-text { font-size: 1.08rem; font-weight: 700; line-height: 1.4; }
+    .options { display: flex; flex-direction: column; gap: 9px; }
+    .opt-btn {
+      width: 100%; text-align: left; padding: 13px 14px; border-radius: 12px;
+      background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+      font-size: 0.94rem; font-weight: 600; cursor: pointer;
+    }
+    .opt-btn.selected { border-color: var(--accent); background: rgba(108, 123, 255, 0.22); }
+    .opt-btn.eliminated { opacity: 0.32; text-decoration: line-through; pointer-events: none; }
+    .lb-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 12px; background: var(--surface-2); border-radius: 12px; border: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 8, 18, 0.78);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50;
+    }
+    .modal { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .toast {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #fff; border: 1px solid var(--accent);
+      padding: 10px 16px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">Brain<span>Sprint</span> Daily</div>
+      <div class="pills">
+        <div class="pill" id="pill-streak">🔥 0</div>
+        <div class="pill" id="pill-coins">🪙 0</div>
+        <div class="pill" id="pill-hints">💡 1</div>
+      </div>
+    </div>
+
+    <div class="tabs" id="nav-tabs">
+      <button class="tab-btn active" id="tab-home" onclick="switchTab('home')">Home</button>
+      <button class="tab-btn" id="tab-lb" onclick="switchTab('leaderboard')">Leaderboard</button>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <section class="card" id="screen-home">
+      <div class="streak-banner">
+        <div>
+          <div class="streak-num" id="home-streak">🔥 0 Day Streak</div>
+          <div class="subtext" id="home-best">Best: 0 • Freezes: 0</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:800;font-size:1.1rem" id="home-score">0 pts</div>
+          <div class="subtext" id="home-user">@player</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="subtext" style="margin-bottom:6px;font-weight:700">Weekly Level Map</div>
+        <div class="level-map" id="level-map"></div>
+      </div>
+
+      <button class="btn btn-primary" id="btn-start" onclick="startQuiz()">⚡ Start 60s Sprint</button>
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="openShop()">🛒 Perks &amp; Shop</button>
+        <button class="btn btn-secondary" onclick="copyReferral()">🎁 Invite (+50 🪙)</button>
+      </div>
+      <div class="subtext" style="text-align:center">Free-to-play daily skill quiz. No real-money betting.</div>
+    </section>
+
+    <!-- LEADERBOARD SCREEN -->
+    <section class="card hidden" id="screen-leaderboard">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="font-size:1.05rem">🏆 Top 10 Sprinters</h3>
+        <button class="pill" style="cursor:pointer;color:#fff" onclick="loadLeaderboard()">Refresh</button>
+      </div>
+      <div id="lb-list" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+
+    <!-- ACTIVE QUIZ SCREEN -->
+    <section class="card hidden" id="screen-quiz">
+      <div class="quiz-head">
+        <span class="subtext" id="q-counter">Question 1 / 5</span>
+        <div class="timer" id="quiz-timer">60s</div>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="quiz-progress"></div></div>
+      <span class="cat-tag" id="q-category">Science</span>
+      <div class="q-text" id="q-text">Loading question...</div>
+      <div class="options" id="q-options"></div>
+      <div class="btn-row">
+        <button class="btn btn-warn" id="btn-hint" onclick="useHint()">💡 Use Hint (<span id="hint-count">1</span>)</button>
+        <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Next →</button>
+      </div>
+    </section>
+
+    <!-- RESULT SCREEN -->
+    <section class="card hidden" id="screen-result">
+      <h2 style="text-align:center">🎉 Sprint Complete!</h2>
+      <div class="streak-banner">
+        <div>
+          <div class="streak-num" id="res-score">0 pts</div>
+          <div class="subtext" id="res-correct">0 / 5 correct • 0s</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:800;color:var(--success)" id="res-coins">+0 🪙</div>
+          <div class="subtext" id="res-streak">🔥 1 Day Streak</div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="shareScore()">📤 Share Score Card</button>
+      <div class="btn-row">
+        <button class="btn btn-warn" onclick="claimAdBonus('double_coins')">📺 Ad: +25 🪙</button>
+        <button class="btn btn-secondary" onclick="copyReferral()">🔗 Copy Referral</button>
+      </div>
+      <button class="btn btn-secondary" onclick="backHome()">🏠 Back to Home</button>
+    </section>
+  </div>
+
+  <!-- SHOP / PERKS MODAL -->
+  <div class="modal-backdrop hidden" id="shop-modal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3>🛒 Perks &amp; Boosts</h3>
+        <button class="pill" style="cursor:pointer;color:#fff" onclick="closeShop()">✕</button>
+      </div>
+      <button class="btn btn-warn" onclick="claimAdBonus('hint')">📺 Watch Rewarded Ad → +1 Hint</button>
+      <button class="btn btn-primary" onclick="buyStarsItem('streak_freeze')">⭐ 15 Stars → Streak Freeze</button>
+      <button class="btn btn-primary" onclick="buyStarsItem('hint_bundle')">⭐ 10 Stars → Hint Bundle (+3)</button>
+      <button class="btn btn-secondary" onclick="buyCoinsItem('streak_freeze')">🪙 50 Coins → Streak Freeze</button>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let state = {
+      initData: tg ? tg.initData : "",
+      user: { telegram_id: "dev_user_1", username: "dev_player", streak: 0, best_streak: 0, total_score: 0, coins: 0, hints_left: 1, streak_freezes: 0 },
+      questions: [],
+      alreadyPlayed: false,
+      currentIdx: 0,
+      answers: {},
+      secondsLeft: 60,
+      timerId: null,
+      lastResult: null,
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function apiHeaders() {
+      const h = { "Content-Type": "application/json" };
+      if (state.initData) h["X-Telegram-Init-Data"] = state.initData;
+      return h;
+    }
+
+    function renderUser() {
+      const u = state.user;
+      document.getElementById("pill-streak").textContent = `🔥 ${u.streak}`;
+      document.getElementById("pill-coins").textContent = `🪙 ${u.coins}`;
+      document.getElementById("pill-hints").textContent = `💡 ${u.hints_left}`;
+      document.getElementById("home-streak").textContent = `🔥 ${u.streak} Day Streak`;
+      document.getElementById("home-best").textContent = `Best: ${u.best_streak} • Freezes: ${u.streak_freezes}`;
+      document.getElementById("home-score").textContent = `${u.total_score} pts`;
+      document.getElementById("home-user").textContent = `@${u.username}`;
+      document.getElementById("hint-count").textContent = u.hints_left;
+
+      const map = document.getElementById("level-map");
+      map.innerHTML = "";
+      for (let i = 1; i <= 7; i++) {
+        const node = document.createElement("div");
+        const dayMod = u.streak % 7;
+        const isDone = u.streak >= 7 || i <= dayMod;
+        const isCurr = !isDone && i === dayMod + 1;
+        node.className = `lvl-node ${isDone ? "done" : isCurr ? "current" : ""}`;
+        node.textContent = isDone ? `D${i} ✓` : `D${i}`;
+        map.appendChild(node);
+      }
+
+      const startBtn = document.getElementById("btn-start");
+      if (state.alreadyPlayed) {
+        startBtn.disabled = true;
+        startBtn.textContent = "✅ Today's Sprint Completed";
+      } else {
+        startBtn.disabled = false;
+        startBtn.textContent = "⚡ Start 60s Sprint";
+      }
+    }
+
+    async function loadDailyQuiz() {
+      try {
+        const res = await fetch("/api/daily-quiz", { headers: apiHeaders() });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Failed to load quiz");
+        state.user = data.user;
+        state.questions = data.questions || [];
+        state.alreadyPlayed = Boolean(data.already_played_today);
+        renderUser();
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function switchTab(tab) {
+      document.getElementById("tab-home").classList.toggle("active", tab === "home");
+      document.getElementById("tab-lb").classList.toggle("active", tab === "leaderboard");
+      document.getElementById("screen-home").classList.toggle("hidden", tab !== "home");
+      document.getElementById("screen-leaderboard").classList.toggle("hidden", tab !== "leaderboard");
+      if (tab === "leaderboard") loadLeaderboard();
+    }
+
+    async function loadLeaderboard() {
+      const list = document.getElementById("lb-list");
+      list.innerHTML = "<div class='subtext'>Loading...</div>";
+      try {
+        const res = await fetch("/api/leaderboard");
+        const data = await res.json();
+        const rows = data.leaderboard || [];
+        list.innerHTML = rows.length ? "" : "<div class='subtext'>No players yet. Be the first!</div>";
+        rows.forEach((r) => {
+          const div = document.createElement("div");
+          div.className = "lb-row";
+          div.innerHTML = `<span><strong>#${r.rank}</strong> @${r.username} (🔥${r.streak})</span><strong>${r.total_score} pts</strong>`;
+          list.appendChild(div);
+        });
+      } catch (e) {
+        list.innerHTML = "<div class='subtext'>Error loading leaderboard.</div>";
+      }
+    }
+
+    function startQuiz() {
+      if (!state.questions.length) { showToast("No questions loaded"); return; }
+      state.currentIdx = 0;
+      state.answers = {};
+      state.secondsLeft = 60;
+      document.getElementById("nav-tabs").classList.add("hidden");
+      document.getElementById("screen-home").classList.add("hidden");
+      document.getElementById("screen-quiz").classList.remove("hidden");
+      renderQuestion();
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(state.timerId);
+      const timerEl = document.getElementById("quiz-timer");
+      timerEl.textContent = `${state.secondsLeft}s`;
+      timerEl.classList.remove("low");
+      state.timerId = setInterval(() => {
+        state.secondsLeft -= 1;
+        timerEl.textContent = `${Math.max(0, state.secondsLeft)}s`;
+        if (state.secondsLeft <= 10) timerEl.classList.add("low");
+        if (state.secondsLeft <= 0) {
+          clearInterval(state.timerId);
+          submitQuiz();
+        }
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      const q = state.questions[state.currentIdx];
+      document.getElementById("q-counter").textContent = `Question ${state.currentIdx + 1} / ${state.questions.length}`;
+      document.getElementById("quiz-progress").style.width = `${((state.currentIdx + 1) / state.questions.length) * 100}%`;
+      document.getElementById("q-category").textContent = q.category;
+      document.getElementById("q-text").textContent = q.question;
+      document.getElementById("btn-next").textContent = state.currentIdx === state.questions.length - 1 ? "Finish & Submit ✓" : "Next →";
+
+      const optsEl = document.getElementById("q-options");
+      optsEl.innerHTML = "";
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "opt-btn" + (state.answers[q.id] === idx ? " selected" : "");
+        btn.id = `opt-${idx}`;
+        btn.textContent = opt;
+        btn.onclick = () => {
+          state.answers[q.id] = idx;
+          Array.from(optsEl.children).forEach((c) => c.classList.remove("selected"));
+          btn.classList.add("selected");
+        };
+        optsEl.appendChild(btn);
+      });
+    }
+
+    function nextQuestion() {
+      if (state.currentIdx < state.questions.length - 1) {
+        state.currentIdx += 1;
+        renderQuestion();
+      } else {
+        submitQuiz();
+      }
+    }
+
+    async function useHint() {
+      const q = state.questions[state.currentIdx];
+      if (!q) return;
+      if (state.user.hints_left <= 0) {
+        await claimAdBonus("hint");
+        return;
+      }
+      try {
+        const res = await fetch("/api/reward/ad-bonus", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({ init_data: state.initData || null, bonus_type: "use_hint", question_id: q.id }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Hint failed");
+        state.user = data.user;
+        renderUser();
+        if (data.eliminate_index !== null && data.eliminate_index !== undefined) {
+          const btn = document.getElementById(`opt-${data.eliminate_index}`);
+          if (btn) btn.classList.add("eliminated");
+        }
+        showToast("💡 1 wrong option eliminated!");
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function submitQuiz() {
+      clearInterval(state.timerId);
+      const timeTaken = Math.max(1, Math.min(60, 60 - state.secondsLeft));
+      try {
+        const res = await fetch("/api/submit-quiz", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({
+            init_data: state.initData || null,
+            answers: state.answers,
+            time_taken_sec: timeTaken,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Submit failed");
+        state.user = data.user;
+        state.alreadyPlayed = true;
+        state.lastResult = data;
+        renderUser();
+        document.getElementById("res-score").textContent = `${data.score} pts`;
+        document.getElementById("res-correct").textContent = `${data.correct_count} / ${data.total} correct • ${data.time_taken_sec}s`;
+        document.getElementById("res-coins").textContent = `+${data.coins_earned} 🪙`;
+        document.getElementById("res-streak").textContent = `🔥 ${data.user.streak} Day Streak`;
+        document.getElementById("screen-quiz").classList.add("hidden");
+        document.getElementById("screen-result").classList.remove("hidden");
+      } catch (e) {
+        showToast(e.message);
+        backHome();
+      }
+    }
+
+    function backHome() {
+      document.getElementById("screen-result").classList.add("hidden");
+      document.getElementById("screen-quiz").classList.add("hidden");
+      document.getElementById("nav-tabs").classList.remove("hidden");
+      document.getElementById("screen-home").classList.remove("hidden");
+      switchTab("home");
+    }
+
+    function shareScore() {
+      const r = state.lastResult || { score: state.user.total_score, correct_count: 0, total: 5 };
+      const txt = `⚡ BrainSprint Daily: I scored ${r.score} pts (${r.correct_count}/${r.total}) with a 🔥${state.user.streak}-day streak! Beat my score: https://t.me/BrainSprintDailyBot?startapp=ref_${state.user.telegram_id}`;
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(`https://t.me/share/url?url=${encodeURIComponent("https://t.me/BrainSprintDailyBot")}&text=${encodeURIComponent(txt)}`);
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(txt);
+        showToast("Score card copied to clipboard!");
+      }
+    }
+
+    function copyReferral() {
+      const link = `https://t.me/BrainSprintDailyBot?startapp=ref_${state.user.telegram_id}`;
+      if (navigator.clipboard) navigator.clipboard.writeText(link);
+      showToast("Referral link copied! Both get +50 🪙");
+    }
+
+    function openShop() { document.getElementById("shop-modal").classList.remove("hidden"); }
+    function closeShop() { document.getElementById("shop-modal").classList.add("hidden"); }
+
+    async function claimAdBonus(bonusType) {
+      try {
+        const res = await fetch("/api/reward/ad-bonus", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({ init_data: state.initData || null, bonus_type: bonusType }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Ad bonus failed");
+        state.user = data.user;
+        renderUser();
+        showToast(data.message);
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    async function buyStarsItem(item) {
+      await buyItem(item, "stars");
+    }
+
+    async function buyCoinsItem(item) {
+      await buyItem(item, "coins");
+    }
+
+    async function buyItem(item, paymentMethod) {
+      try {
+        const res = await fetch("/api/stars/buy", {
+          method: "POST",
+          headers: apiHeaders(),
+          body: JSON.stringify({ init_data: state.initData || null, item, payment_method: paymentMethod }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Purchase failed");
+        state.user = data.user;
+        renderUser();
+        showToast(data.message);
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    loadDailyQuiz();
+  </script>
+</body>
+</html>
