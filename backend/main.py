@@ -5,10 +5,10 @@ import os
 import random
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from urllib import error as urllib_error
 from urllib import request as urllib_request
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, quote
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -915,4 +915,128 @@ def send_daily_reminders(
         "date": today_str,
         "sent": sent,
         "skipped": skipped,
+    }
+
+
+@app.post("/api/telegram/webhook")
+def telegram_webhook(update: Dict[str, Any]):
+    message = update.get("message") or update.get("edited_message")
+    if not isinstance(message, dict):
+        return {"status": "ignored", "reason": "no_message"}
+
+    chat_id = (message.get("chat") or {}).get("id")
+    text = (message.get("text") or "").strip()
+    if not chat_id or not text:
+        return {"status": "ignored", "reason": "empty_text_or_chat"}
+
+    cmd = text.split()[0].lower()
+    if not (cmd == "/start" or cmd.startswith("/start@") or cmd == "/play" or cmd.startswith("/play@")):
+        return {"status": "ignored", "reason": "unsupported_command"}
+
+    parts = text.split(maxsplit=1)
+    referral_code = parts[1].strip() if len(parts) > 1 and (cmd.startswith("/start")) else ""
+
+    app_url = os.getenv("APP_URL", "https://brainsprint-daily.onrender.com").strip().rstrip("/")
+    play_url = f"{app_url}?ref={quote(referral_code)}" if referral_code else app_url
+
+    first_name = ((message.get("from") or {}).get("first_name") or "Player").strip()
+    if referral_code:
+        welcome_text = (
+            f"👋 Welcome to BrainSprint Daily, {first_name}!\n\n"
+            "⚡ Answer 5 fast trivia questions in 60 seconds, build your daily streak, and earn coins.\n"
+            f"🎁 Referral code detected ({referral_code}) — tap below to play and claim your bonus!"
+        )
+    else:
+        welcome_text = (
+            f"👋 Welcome to BrainSprint Daily, {first_name}!\n\n"
+            "⚡ 5 fast questions. 60 seconds. One daily streak.\n"
+            "Tap below to start today's sprint!"
+        )
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        return {
+            "status": "ok",
+            "sent": False,
+            "note": "TELEGRAM_BOT_TOKEN not configured",
+            "play_url": play_url,
+            "referral_code": referral_code or None,
+        }
+
+    api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    body = json.dumps(
+        {
+            "chat_id": chat_id,
+            "text": welcome_text,
+            "reply_markup": {
+                "inline_keyboard": [
+                    [{"text": "Play 60s Sprint", "web_app": {"url": play_url}}]
+                ]
+            },
+        }
+    ).encode("utf-8")
+
+    req = urllib_request.Request(
+        api_url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib_request.urlopen(req, timeout=10) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8"))
+            return {
+                "status": "ok",
+                "sent": bool(resp_data.get("ok")),
+                "chat_id": chat_id,
+                "referral_code": referral_code or None,
+            }
+    except (urllib_error.URLError, urllib_error.HTTPError, TimeoutError) as exc:
+        raise HTTPException(status_code=502, detail=f"Telegram sendMessage failed: {exc}")
+
+
+@app.post("/api/admin/set-webhook")
+def set_telegram_webhook(
+    webhook_url: Optional[str] = None,
+    x_admin_secret: Optional[str] = Header(default=None),
+):
+    admin_secret = os.getenv("ADMIN_SECRET", "").strip()
+    if admin_secret and x_admin_secret != admin_secret:
+        raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Secret")
+
+    app_url = os.getenv("APP_URL", "https://brainsprint-daily.onrender.com").strip().rstrip("/")
+    target_url = (webhook_url or f"{app_url}/api/telegram/webhook").strip()
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        return {
+            "status": "unavailable",
+            "webhook_url": target_url,
+            "note": "TELEGRAM_BOT_TOKEN not configured",
+        }
+
+    api_url = f"https://api.telegram.org/bot{bot_token}/setWebhook"
+    body = json.dumps(
+        {
+            "url": target_url,
+            "allowed_updates": ["message"],
+        }
+    ).encode("utf-8")
+
+    req = urllib_request.Request(
+        api_url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib_request.urlopen(req, timeout=10) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8"))
+    except (urllib_error.URLError, urllib_error.HTTPError, TimeoutError) as exc:
+        raise HTTPException(status_code=502, detail=f"Telegram setWebhook failed: {exc}")
+
+    return {
+        "status": "ok" if resp_data.get("ok") else "error",
+        "webhook_url": target_url,
+        "telegram_response": resp_data,
     }

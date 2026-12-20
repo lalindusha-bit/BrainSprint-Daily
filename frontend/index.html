@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>BrainSprint Daily — 60s Skill Quiz</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://sad.adsgram.ai/js/sad.min.js" async></script>
   <style>
     :root {
       --bg: #0b1020;
@@ -295,10 +294,24 @@
       }
     }
 
+    function ensureAdsgramLoaded() {
+      if (window.Adsgram || document.getElementById("adsgram-sdk")) return;
+      const s = document.createElement("script");
+      s.id = "adsgram-sdk";
+      s.src = "https://sad.adsgram.ai/js/sad.min.js";
+      s.async = true;
+      document.head.appendChild(s);
+    }
+
     async function loadMonetizationConfig() {
       try {
         const res = await fetch("/api/config/monetization");
-        if (res.ok) state.monetization = await res.json();
+        if (res.ok) {
+          state.monetization = await res.json();
+          if (state.monetization && state.monetization.adsgram_block_id) {
+            ensureAdsgramLoaded();
+          }
+        }
       } catch (_) {}
     }
 
@@ -482,7 +495,7 @@
     }
 
     function copyReferral() {
-      const link = `https://t.me/BrainSprintDailyBot?startapp=ref_${state.user.telegram_id}`;
+      const link = `https://t.me/BrainSprintAppBot?startapp=ref_${state.user.telegram_id}`;
       if (navigator.clipboard) navigator.clipboard.writeText(link);
       showToast("Referral link copied! Both get +50 🪙");
     }
