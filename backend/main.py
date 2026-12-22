@@ -1855,7 +1855,14 @@ def get_daily_quiz(
         ),
         "user": serialize_user(user),
         "questions": [
-            get_translated_question(session, q, user.language)
+            {
+                "id": q.id,
+                "question": q.question,
+                "options": json.loads(q.options_json) if q.options_json else [],
+                "correct_index": q.correct_index,
+                "category": q.category,
+                "difficulty": q.difficulty,
+            }
             for q in questions
         ],
     }
