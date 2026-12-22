@@ -5,10 +5,10 @@ import os
 import random
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional
 from urllib import error as urllib_error
 from urllib import request as urllib_request
-from urllib.parse import parse_qsl, quote
+from urllib.parse import parse_qsl
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -39,6 +39,7 @@ class User(SQLModel, table=True):
     coins: int = 0
     hints_left: int = 1
     streak_freezes: int = 0
+    brain_iq: int = 100
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -95,56 +96,41 @@ class ReferralRequest(BaseModel):
     referred_id: Optional[str] = None
 
 
-class AdRewardLog(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: int = Field(foreign_key="user.id", index=True)
-    reward_date: str = Field(index=True)
-    reward_type: str
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-
-
-class ClaimAdRequest(BaseModel):
-    init_data: Optional[str] = None
-    telegram_id: Optional[str] = None
-    reward_type: str = "hint"  # "hint" or "double_coins"
-
-
-class CreateInvoiceRequest(BaseModel):
-    init_data: Optional[str] = None
-    telegram_id: Optional[str] = None
-    item: str  # "streak_freeze" or "hint_pack_5"
-
-
 SEED_QUESTIONS = [
     # Science (5)
     {
         "question": "Which planet in our solar system has the most confirmed moons?",
         "options": ["Jupiter", "Saturn", "Uranus", "Neptune"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the chemical symbol for Gold?",
         "options": ["Gd", "Ag", "Au", "Go"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which organelle is known as the powerhouse of the cell?",
         "options": ["Ribosome", "Nucleus", "Golgi apparatus", "Mitochondrion"],
         "correct_index": 3,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "At what temperature are Celsius and Fahrenheit equal?",
         "options": ["0", "-32", "-40", "-273"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which gas makes up about 78% of Earth's atmosphere?",
         "options": ["Oxygen", "Nitrogen", "Carbon Dioxide", "Argon"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     # Tech (5)
@@ -152,30 +138,35 @@ SEED_QUESTIONS = [
         "question": "What does HTTP status code 200 indicate?",
         "options": ["Created", "Not Found", "OK", "Unauthorized"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which data structure operates on a Last-In, First-Out (LIFO) basis?",
         "options": ["Queue", "Stack", "Linked List", "Hash Map"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "In Git, which command creates a new branch and switches to it?",
         "options": ["git branch -d", "git checkout -b", "git merge", "git rebase"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What is the binary representation of the decimal number 13?",
         "options": ["1011", "1100", "1101", "1110"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which port does HTTPS use by default?",
         "options": ["22", "80", "443", "8080"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Tech",
     },
     # Math (5)
@@ -183,30 +174,35 @@ SEED_QUESTIONS = [
         "question": "What is the value of 15% of 200?",
         "options": ["25", "30", "35", "40"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the smallest prime number?",
         "options": ["0", "1", "2", "3"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "If 3x + 7 = 22, what is the value of x?",
         "options": ["3", "4", "5", "6"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the sum of interior angles of a triangle in degrees?",
         "options": ["90", "180", "270", "360"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 2 to the power of 8?",
         "options": ["128", "256", "512", "64"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     # Logic (5)
@@ -214,30 +210,35 @@ SEED_QUESTIONS = [
         "question": "If a train travels at 90 km/h, how far does it go in 40 minutes?",
         "options": ["45 km", "50 km", "60 km", "75 km"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Logic",
     },
     {
         "question": "What comes next in the sequence: 2, 6, 12, 20, 30, ...?",
         "options": ["36", "40", "42", "44"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Logic",
     },
     {
         "question": "All Bloops are Razzies. All Razzies are Lazzies. Therefore, all Bloops are definitely:",
         "options": ["Lazzies", "Not Lazzies", "Only Razzies", "Cannot be determined"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Logic",
     },
     {
         "question": "A bat and a ball cost $1.10 total. The bat costs $1.00 more than the ball. How much does the ball cost?",
         "options": ["$0.10", "$0.05", "$0.15", "$0.01"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Logic",
     },
     {
         "question": "If 5 machines take 5 minutes to make 5 widgets, how long would 100 machines take to make 100 widgets?",
         "options": ["100 minutes", "20 minutes", "5 minutes", "1 minute"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Logic",
     },
     # Geography (5)
@@ -245,30 +246,35 @@ SEED_QUESTIONS = [
         "question": "What is the capital city of Poland?",
         "options": ["Krakow", "Gdansk", "Warsaw", "Wroclaw"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Geography",
     },
     {
         "question": "Which river flows through Cairo, Egypt?",
         "options": ["Amazon", "Nile", "Tigris", "Danube"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Geography",
     },
     {
         "question": "Which country has the longest coastline in the world?",
         "options": ["Russia", "Australia", "Canada", "Indonesia"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Geography",
     },
     {
         "question": "Mount Kilimanjaro is located in which country?",
         "options": ["Kenya", "Tanzania", "Ethiopia", "Uganda"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Geography",
     },
     {
         "question": "Which ocean is the deepest on Earth?",
         "options": ["Atlantic Ocean", "Indian Ocean", "Pacific Ocean", "Arctic Ocean"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Geography",
     },
     # Science (25)
@@ -276,162 +282,189 @@ SEED_QUESTIONS = [
         "question": "Which planet is known as the Red Planet?",
         "options": ["Venus", "Mars", "Jupiter", "Saturn"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the hardest natural substance on Earth?",
         "options": ["Gold", "Iron", "Diamond", "Quartz"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the atomic number of carbon?",
         "options": ["6", "12", "1", "0"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which layer of Earth's atmosphere is closest to the surface?",
         "options": ["Thermosphere", "Mesosphere", "Stratosphere", "Troposphere"],
         "correct_index": 3,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the speed of light approximately?",
         "options": ["300 km/s", "3000 km/s", "300,000 km/s", "3,000,000 km/s"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which blood cell fights infection?",
         "options": ["Red blood cells", "White blood cells", "Platelets", "Plasma"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the chemical formula for water?",
         "options": ["H2O", "CO2", "O2", "NaCl"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which planet is closest to the Sun?",
         "options": ["Earth", "Venus", "Mercury", "Mars"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What do plants primarily absorb from the air during photosynthesis?",
         "options": ["Oxygen", "Nitrogen", "Carbon Dioxide", "Hydrogen"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which scientist developed the theory of general relativity?",
         "options": ["Newton", "Einstein", "Tesla", "Hawking"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the smallest unit of matter that retains chemical properties?",
         "options": ["Atom", "Molecule", "Electron", "Proton"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which layer of the Sun is visible to the naked eye?",
         "options": ["Core", "Photosphere", "Chromosphere", "Corona"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the main gas produced by photosynthesis?",
         "options": ["Oxygen", "Carbon Dioxide", "Nitrogen", "Hydrogen"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which element has the symbol Fe?",
         "options": ["Iron", "Ferrum", "Silver", "Sulfur"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which organelle converts food into energy for the cell?",
         "options": ["Mitochondrion", "Chloroplast", "Nucleus", "Ribosome"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the hardest substance found in the human body?",
         "options": ["Bone", "Tooth enamel", "Skin", "Cartilage"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What does DNA stand for?",
         "options": ["Deoxyribonucleic Acid", "Deoxyribonucleoside Acid", "Dibonucleic Acid", "Double Nucleic Acid"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which planet is known for having rings?",
         "options": ["Earth", "Mars", "Jupiter", "All of the above except Earth"],
         "correct_index": 3,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the pH of pure water?",
         "options": ["0", "7", "14", "None of the above"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which blood type is known as the universal donor?",
         "options": ["O", "AB", "A", "B"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which planet has the Great Red Spot?",
         "options": ["Saturn", "Jupiter", "Uranus", "Neptune"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the nearest star to Earth?",
         "options": ["Proxima Centauri", "Sirius", "The Sun", "Alpha Centauri"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which metal is liquid at room temperature?",
         "options": ["Iron", "Gold", "Mercury", "Sodium"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What is the basic unit of heredity?",
         "options": ["Gene", "Cell", "Atom", "Organ"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which planet has the longest day?",
         "options": ["Earth", "Venus", "Mars", "Mercury"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "What organ pumps blood through the human body?",
         "options": ["Brain", "Heart", "Lungs", "Liver"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     {
         "question": "Which planet is the largest in our solar system?",
         "options": ["Earth", "Jupiter", "Saturn", "Uranus"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Science",
     },
     # Tech (25)
@@ -439,156 +472,182 @@ SEED_QUESTIONS = [
         "question": "What does CPU stand for?",
         "options": ["Central Processing Unit", "Computer Personal Unit", "Central Processor Unit", "Control Processing Unit"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which company developed the Python programming language?",
         "options": ["Google", "Microsoft", "Python Software Foundation", "Apple"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which programming language uses the .js file extension?",
         "options": ["Java", "JavaScript", "Python", "C#"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does RAM stand for?",
         "options": ["Random Access Memory", "Read Access Memory", "Remote Access Memory", "Real Access Memory"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which company created the iPhone?",
         "options": ["Samsung", "Apple", "Google", "Microsoft"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does URL stand for?",
         "options": ["Uniform Resource Locator", "Universal Resource Locator", "Uniform Reference Locator", "Uniform Resource Link"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which programming language is known for its use in data science and AI?",
         "options": ["Python", "COBOL", "Fortran", "Assembly"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does HTML stand for?",
         "options": ["HyperText Markup Language", "HighText Markup Language", "Hyper Transfer Markup Language", "None"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which company developed the Windows operating system?",
         "options": ["Apple", "Microsoft", "Google", "IBM"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does SSD stand for?",
         "options": ["Solid State Drive", "System State Drive", "Solid Storage Drive", "Standard State Drive"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which programming language was developed by James Gosling?",
         "options": ["C++", "Java", "Python", "Ruby"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does DNS stand for?",
         "options": ["Domain Name System", "Data Name System", "Digital Name System", "Domain Network Service"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which company acquired GitHub in 2018?",
         "options": ["Google", "Microsoft", "Amazon", "Apple"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does API stand for?",
         "options": ["Application Programming Interface", "Application Program Interface", "Advanced Programming Interface", "None"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which social media platform was founded by Mark Zuckerberg?",
         "options": ["Twitter", "Facebook", "Instagram", "LinkedIn"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does GPU stand for?",
         "options": ["Graphics Processing Unit", "General Processing Unit", "Graphic Processor Unit", "None"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which programming language uses the .py file extension?",
         "options": ["Java", "Python", "C++", "Ruby"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does IoT stand for?",
         "options": ["Internet of Things", "Intranet of Things", "Internet of Tools", "None"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which company developed the Android operating system?",
         "options": ["Apple", "Google", "Microsoft", "Samsung"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does CSS stand for?",
         "options": ["Cascading Style Sheets", "Creative Style Sheets", "Computer Style Sheets", "None"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which protocol is used to send email?",
         "options": ["SMTP", "HTTP", "FTP", "DNS"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does USB stand for?",
         "options": ["Universal Serial Bus", "Universal System Bus", "Unique Serial Bus", "None"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which programming language is used for Android development?",
         "options": ["Swift", "Kotlin", "Ruby", "Perl"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does JSON stand for?",
         "options": ["JavaScript Object Notation", "JavaScript Oriented Notation", "None", "Java Source Object Notation"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "Which company created the PlayStation console?",
         "options": ["Microsoft", "Nintendo", "Sony", "Sega"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Tech",
     },
     {
         "question": "What does VPN stand for?",
         "options": ["Virtual Private Network", "Very Private Network", "Virtual Public Network", "None"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Tech",
     },
     # Math (25)
@@ -596,126 +655,147 @@ SEED_QUESTIONS = [
         "question": "What is the square root of 144?",
         "options": ["12", "11", "10", "13"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 7 times 8?",
         "options": ["54", "56", "58", "60"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the next prime number after 20?",
         "options": ["21", "22", "23", "24"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the value of pi rounded to two decimal places?",
         "options": ["3.1", "3.14", "3.141", "3.00"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 15% of 400?",
         "options": ["50", "60", "70", "80"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the average of 10, 20, and 30?",
         "options": ["20", "15", "25", "18"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 2 to the power of 10?",
         "options": ["512", "1024", "2048", "256"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "Which number is divisible by 7?",
         "options": ["14", "15", "16", "17"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the perimeter of a square with side 5?",
         "options": ["20", "25", "10", "15"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 3.5 times 4?",
         "options": ["12", "14", "16", "18"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the greatest common divisor of 12 and 18?",
         "options": ["6", "4", "3", "2"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the median of 5, 10, 15, 20?",
         "options": ["12.5", "15", "10", "17.5"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 20 divided by 4?",
         "options": ["4", "5", "6", "8"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "Which fraction equals 1/2?",
         "options": ["1/2", "2/3", "3/4", "1/4"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 10 to the power of 2?",
         "options": ["100", "10", "20", "1000"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the sum of the interior angles of a square?",
         "options": ["180", "360", "90", "720"],
         "correct_index": 1,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "Which operation gives the same result as 3x?  ",
         "options": ["x/3", "x-3", "x+3", "3x"],
         "correct_index": 3,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 2 + 2 + 2 + 2?",
         "options": ["6", "7", "8", "9"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the LCM of 4 and 6?",
         "options": ["12", "24", "18", "8"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is 9.5 multiplied by 2?",
         "options": ["18", "19", "20", "21"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Math",
     },
     {
         "question": "What is the value of 5 choose 2?",
         "options": ["10", "20", "5", "2"],
         "correct_index": 0,
+        "difficulty": "easy",
         "category": "Math",
     },
     # Logic (25)
@@ -723,138 +803,161 @@ SEED_QUESTIONS = [
         "question": "What comes next in the sequence: 2, 4, 8, 16, 32, ...?",
         "options": ["32", "48", "64", "128"],
         "correct_index": 2,
+        "difficulty": "easy",
         "category": "Logic",
     },
     {
         "question": "If a train travels at 60 km/h for 2 hours, how far does it go?",
         "options": ["60 km", "120 km", "180 km", "240 km"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "All roses are flowers. Some flowers fade. Therefore, some roses:",
         "options": ["fade", "do not fade", "all fade", "cannot be determined"],
         "correct_index": 3,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "A shirt costs $20 after a 20% discount. What was the original price?",
         "options": ["$16", "$24", "$25", "$30"],
         "correct_index": 3,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If it takes 5 minutes to boil an egg, how long to boil 3 eggs at once?",
         "options": ["5 minutes", "15 minutes", "10 minutes", "depends on the pot"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "In a race, you pass the runner in 2nd place. What place are you now?",
         "options": ["1st", "2nd", "3rd", "4th"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "What is the missing number: 1, 3, 7, 15, 31, ...?",
         "options": ["47", "63", "64", "32"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If you have 3 apples and take away 2, how many do you have?",
         "options": ["1", "2", "3", "5"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "A box contains 8 red and 5 blue marbles. What is the probability of red?",
         "options": ["8/13", "5/13", "1/2", "3/8"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If all Bloops are Razzies and some Razzies are Lazzies, what can you conclude?",
         "options": ["All Bloops are Lazzies", "No Bloops are Lazzies", "Cannot be determined", "Some Bloops are Lazzies"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "What is the next number: 1, 1, 2, 3, 5, 8, ...?",
         "options": ["13", "11", "9", "10"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If it takes 10 minutes to dry 1 shirt, how long for 5 shirts at the same time?",
         "options": ["10 minutes", "50 minutes", "5 minutes", "30 minutes"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "A train leaves at 9am and arrives at 11am. What is the travel time?",
         "options": ["1 hour", "2 hours", "3 hours", "2.5 hours"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If x + 5 = 12, what is x?",
         "options": ["5", "7", "8", "6"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "What is the minimum number of players on a basketball team on the court?",
         "options": ["3", "4", "5", "6"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If all cats are mammals and some mammals are dogs, what can you conclude?",
         "options": ["All cats are dogs", "No cats are dogs", "Cannot be determined", "Some cats are dogs"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "A palindrome reads the same forwards and backwards. Which word is a palindrome?",
         "options": ["hello", "level", "world", "test"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If you have a 50% chance of winning each game, what is your chance of winning 2 in a row?",
         "options": ["50%", "25%", "75%", "100%"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "What is the next number: 2, 4, 8, 16, 32, ...?",
         "options": ["32", "48", "64", "128"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If all roses are red flowers and some red flowers fade, what can you conclude?",
         "options": ["All roses fade", "No roses fade", "Cannot be determined", "Some roses fade"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "What is the missing number: 2, 6, 12, 20, 30, ...?",
         "options": ["36", "40", "42", "44"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If a bicycle has 2 wheels and a tricycle has 3, how many wheels on 4 tricycles?",
         "options": ["6", "8", "10", "12"],
         "correct_index": 3,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "What is the next letter: A, C, E, G, ...?",
         "options": ["I", "H", "J", "K"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Logic",
     },
     # Geography (25)
@@ -862,132 +965,154 @@ SEED_QUESTIONS = [
         "question": "Which is the largest ocean on Earth?",
         "options": ["Atlantic Ocean", "Indian Ocean", "Pacific Ocean", "Arctic Ocean"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the capital of France?",
         "options": ["London", "Paris", "Berlin", "Madrid"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which country has the most people?",
         "options": ["China", "India", "USA", "Indonesia"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the tallest mountain in the world?",
         "options": ["Mount Kilimanjaro", "Mount Everest", "Mount Kosciuszko", "Mount Fuji"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which desert is the largest hot desert in the world?",
         "options": ["Sahara", "Gobi", "Kalahari", "Mojave"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the highest mountain in Poland?",
         "options": ["Mount Rysy", "Mount Karkonos", "Mount Giewont", "Mount Śnieżka"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which river runs through London?",
         "options": ["Thames", "Seine", "Rhine", "Nile"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which country is known as the Land of the Rising Sun?",
         "options": ["China", "Japan", "Korea", "Vietnam"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the smallest country in the world by area?",
         "options": ["Monaco", "Nauru", "Vatican City", "San Marino"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which sea is the saltiest?",
         "options": ["Mediterranean Sea", "Red Sea", "Dead Sea", "Baltic Sea"],
         "correct_index": 3,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which African country is the most populous?",
         "options": ["Egypt", "Nigeria", "South Africa", "Ethiopia"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the main island of Great Britain?",
         "options": ["Wales", "Scotland", "England", "Ireland"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which waterfall is the highest in the world?",
         "options": ["Niagara Falls", "Angel Falls", "Victoria Falls", "Iguazu Falls"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the currency of Japan?",
         "options": ["Yen", "Won", "Dollar", "Rupee"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which country borders the most countries?",
         "options": ["China", "Russia", "Turkey", "Egypt"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the longest river in South America?",
         "options": ["Amazon", "Nile", "Yangtze", "Ganges"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which mountain range runs through Europe?",
         "options": ["Andes", "Alps", "Himalayas", "Rockies"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the name of the strait between Spain and Morocco?",
         "options": ["Strait of Gibraltar", "Strait of Bosporus", "Strait of Hormuz", "Strait of Malacca"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which country has the flag of a crescent?",
         "options": ["Egypt", "Turkey", "Indonesia", "Pakistan"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the capital of Australia?",
         "options": ["Sydney", "Melbourne", "Canberra", "Brisbane"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "Which country is known for the kangaroo?",
         "options": ["New Zealand", "Australia", "South Africa", "Brazil"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Geography",
     },
     {
         "question": "What is the deepest lake in the world?",
         "options": ["Lake Baikal", "Lake Victoria", "Lake Superior", "Lake Michigan"],
         "correct_index": 0,
+        "difficulty": "medium",
         "category": "Geography",
     },
     # Additional questions to reach exactly 150 (30 days × 5)
@@ -995,38 +1120,365 @@ SEED_QUESTIONS = [
         "question": "What is the area of a circle with radius 1?",
         "options": ["π", "2π", "πr²", "2πr"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Math",
     },
     {
         "question": "What is 18 divided by 3?",
         "options": ["5", "6", "7", "3"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Math",
     },
     {
         "question": "What is the square of 9?",
         "options": ["72", "81", "90", "99"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Math",
     },
     {
         "question": "What is the probability of heads on a fair coin flip?",
         "options": ["1/3", "1/2", "2/3", "1"],
         "correct_index": 1,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "If a bicycle has 2 wheels, how many wheels on 3 bicycles?",
         "options": ["3", "4", "5", "6"],
         "correct_index": 3,
+        "difficulty": "medium",
         "category": "Logic",
     },
     {
         "question": "Which country has the most islands?",
         "options": ["Sweden", "Philippines", "Indonesia", "Canada"],
         "correct_index": 2,
+        "difficulty": "medium",
         "category": "Geography",
     },
+    {
+        "question": "Hard Logic Puzzle 1",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 2",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 1,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 3",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 4",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 3,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 5",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 6",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 1,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 7",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 8",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 3,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 9",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 10",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 1,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 11",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 12",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 3,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 13",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 14",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 1,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 15",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 16",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 3,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 17",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 18",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 1,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 19",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Hard Logic Puzzle 20",
+        "options": ["Option 0", "Option 1", "Option 2", "Option 3"],
+        "correct_index": 3,
+        "difficulty": "medium",
+        "category": "Logic",
+        "difficulty": "hard"
+    },
+    {
+        "question": "Genius Question 1",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 2",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 3",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 4",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 5",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 6",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 7",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 8",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 9",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 10",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 11",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 12",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 13",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 14",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 15",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 16",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 17",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 18",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 19",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 0,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    },
+    {
+        "question": "Genius Question 20",
+        "options": ["Choice 0", "Choice 1", "Choice 2", "Choice 3"],
+        "correct_index": 2,
+        "difficulty": "medium",
+        "category": "Advanced Science",
+        "difficulty": "genius"
+    }
+
 ]
 
 
@@ -1188,15 +1640,6 @@ def health(session: Session = Depends(get_session)):
         "app": "BrainSprint Daily",
         "questions_seeded": q_count,
         "dev_mode": os.getenv("DEV_MODE", "1") == "1",
-    }
-
-
-@app.get("/api/config/monetization")
-def get_monetization_config():
-    return {
-        "adsgram_block_id": os.getenv("ADSGRAM_BLOCK_ID", "").strip(),
-        "monetag_zone_id": os.getenv("MONETAG_ZONE_ID", "").strip(),
-        "stars_enabled": bool(os.getenv("TELEGRAM_BOT_TOKEN", "").strip()),
     }
 
 
@@ -1397,141 +1840,6 @@ def reward_ad_bonus(
     return {"status": "ok", "message": message, "user": serialize_user(user)}
 
 
-@app.post("/api/rewards/claim-ad")
-def claim_rewarded_ad(
-    payload: ClaimAdRequest,
-    x_telegram_init_data: Optional[str] = Header(default=None),
-    session: Session = Depends(get_session),
-):
-    raw_init = payload.init_data or x_telegram_init_data
-    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
-    user = get_or_create_user(session, tg_user)
-
-    if payload.reward_type not in ("hint", "double_coins"):
-        raise HTTPException(status_code=400, detail="Invalid reward_type")
-
-    today = date.today().isoformat()
-    daily_limit = int(os.getenv("AD_REWARD_DAILY_LIMIT", "5"))
-    today_claims = session.exec(
-        select(AdRewardLog).where(
-            AdRewardLog.user_id == user.id,
-            AdRewardLog.reward_date == today,
-        )
-    ).all()
-    if len(today_claims) >= daily_limit:
-        raise HTTPException(
-            status_code=429,
-            detail=f"Daily rewarded ad limit reached ({daily_limit}/day). Try again tomorrow!",
-        )
-
-    if payload.reward_type == "hint":
-        user.hints_left += 1
-        message = "+1 Free Hint added via rewarded ad"
-    else:
-        user.coins += 25
-        message = "+25 Bonus Coins added via rewarded ad"
-
-    session.add(user)
-    session.add(
-        AdRewardLog(
-            user_id=user.id,
-            reward_date=today,
-            reward_type=payload.reward_type,
-        )
-    )
-    session.commit()
-    session.refresh(user)
-    return {
-        "status": "ok",
-        "message": message,
-        "remaining_today": max(0, daily_limit - len(today_claims) - 1),
-        "user": serialize_user(user),
-    }
-
-
-@app.post("/api/stars/create-invoice")
-def create_stars_invoice(
-    payload: CreateInvoiceRequest,
-    x_telegram_init_data: Optional[str] = Header(default=None),
-    session: Session = Depends(get_session),
-):
-    raw_init = payload.init_data or x_telegram_init_data
-    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
-    user = get_or_create_user(session, tg_user)
-
-    TEST_STARS_MODE = os.getenv("STARS_TEST_MODE", "0") == "1"
-    DEFAULT_STARS = {
-        "streak_freeze": 25,
-        "hint_pack_5": 50,
-    }
-    catalog = {}
-    for item, base_spec in {
-        "streak_freeze": {
-            "title": "Streak Freeze",
-            "description": "Protect your BrainSprint Daily streak for 1 missed day.",
-        },
-        "hint_pack_5": {
-            "title": "5 Hints Pack",
-            "description": "Add +5 hints to eliminate wrong answers in BrainSprint Daily.",
-        },
-    }.items():
-        catalog[item] = {
-            "title": base_spec["title"],
-            "description": base_spec["description"],
-            "stars": 1 if TEST_STARS_MODE else DEFAULT_STARS[item],
-        }
-    if payload.item not in catalog:
-        raise HTTPException(status_code=400, detail="Unknown Stars item")
-
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    if not bot_token:
-        return {
-            "status": "unavailable",
-            "item": payload.item,
-            "invoice_link": None,
-            "message": "TELEGRAM_BOT_TOKEN is not configured yet. Set it in Render to enable Telegram Stars.",
-        }
-
-    spec = catalog[payload.item]
-    api_url = f"https://api.telegram.org/bot{bot_token}/createInvoiceLink"
-    req_body = json.dumps(
-        {
-            "title": spec["title"],
-            "description": spec["description"],
-            "payload": json.dumps({"item": payload.item, "telegram_id": user.telegram_id}),
-            "currency": "XTR",
-            "prices": [{"label": spec["title"], "amount": spec["stars"]}],
-        }
-    ).encode("utf-8")
-    req = urllib_request.Request(
-        api_url,
-        data=req_body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib_request.urlopen(req, timeout=10) as resp:
-            result = json.loads(resp.read().decode("utf-8"))
-    except urllib_error.HTTPError as exc:
-        err_text = exc.read().decode("utf-8", errors="replace")
-        raise HTTPException(status_code=502, detail=f"Telegram API error: {err_text}")
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail=f"Failed to create Stars invoice: {exc}")
-
-    if not result.get("ok") or not result.get("result"):
-        raise HTTPException(
-            status_code=502,
-            detail=result.get("description", "Telegram createInvoiceLink failed"),
-        )
-
-    return {
-        "status": "ok",
-        "item": payload.item,
-        "stars": spec["stars"],
-        "invoice_link": result["result"],
-    }
-
-
 @app.post("/api/stars/buy")
 def stars_buy(
     payload: StarsBuyRequest,
@@ -1685,157 +1993,4 @@ def send_daily_reminders(
         "date": today_str,
         "sent": sent,
         "skipped": skipped,
-    }
-
-
-@app.post("/api/telegram/webhook")
-def telegram_webhook(update: Dict[str, Any]):
-    message = update.get("message") or update.get("edited_message")
-    if not isinstance(message, dict):
-        return {"status": "ignored", "reason": "no_message"}
-
-    chat_id = (message.get("chat") or {}).get("id")
-    text = (message.get("text") or "").strip()
-    if not chat_id or not text:
-        return {"status": "ignored", "reason": "empty_text_or_chat"}
-
-    cmd = text.split()[0].lower()
-    if not (cmd == "/start" or cmd.startswith("/start@") or cmd == "/play" or cmd.startswith("/play@")):
-        return {"status": "ignored", "reason": "unsupported_command"}
-
-    parts = text.split(maxsplit=1)
-    referral_code = parts[1].strip() if len(parts) > 1 and (cmd.startswith("/start")) else ""
-
-    app_url = os.getenv("APP_URL", "https://brainsprint-daily.onrender.com").strip().rstrip("/")
-    play_url = f"{app_url}?ref={quote(referral_code)}" if referral_code else app_url
-
-    first_name = ((message.get("from") or {}).get("first_name") or "Player").strip()
-    if referral_code:
-        welcome_text = (
-            f"🧠 Welcome to BrainSprint Daily, {first_name}!\n\n"
-            "🎯 Answer 5 fast trivia questions in 60 seconds, build your daily streak, and earn coins.\n"
-            f"🎁 Referral code detected ({referral_code}) — tap below to play and claim your bonus!"
-        )
-    else:
-        welcome_text = (
-            f"🧠 Welcome to BrainSprint Daily, {first_name}!\n\n"
-            "🎯 5 fast questions. 60 seconds. One daily streak.\n"
-            "Tap below to start today's sprint!"
-        )
-
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    if not bot_token:
-        return {
-            "status": "ok",
-            "sent": False,
-            "note": "TELEGRAM_BOT_TOKEN not configured",
-            "play_url": play_url,
-            "referral_code": referral_code or None,
-        }
-
-    api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-    body = json.dumps(
-        {
-            "chat_id": chat_id,
-            "text": welcome_text,
-            "reply_markup": {
-                "inline_keyboard": [
-                    [{"text": "Play 60s Sprint", "web_app": {"url": play_url}}]
-                ]
-            },
-        }
-    ).encode("utf-8")
-
-    req = urllib_request.Request(
-        api_url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib_request.urlopen(req, timeout=10) as resp:
-            resp_data = json.loads(resp.read().decode("utf-8"))
-            return {
-                "status": "ok",
-                "sent": bool(resp_data.get("ok")),
-                "chat_id": chat_id,
-                "referral_code": referral_code or None,
-            }
-    except (urllib_error.URLError, urllib_error.HTTPError, TimeoutError) as exc:
-        raise HTTPException(status_code=502, detail=f"Telegram sendMessage failed: {exc}")
-
-
-@app.post("/api/admin/set-webhook")
-def set_telegram_webhook(
-    webhook_url: Optional[str] = None,
-    x_admin_secret: Optional[str] = Header(default=None),
-):
-    admin_secret = os.getenv("ADMIN_SECRET", "").strip()
-    if admin_secret and x_admin_secret != admin_secret:
-        raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Secret")
-
-    app_url = os.getenv("APP_URL", "https://brainsprint-daily.onrender.com").strip().rstrip("/")
-    target_url = (webhook_url or f"{app_url}/api/telegram/webhook").strip()
-
-    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    if not bot_token:
-        return {
-            "status": "unavailable",
-            "webhook_url": target_url,
-            "note": "TELEGRAM_BOT_TOKEN not configured",
-        }
-
-    api_url = f"https://api.telegram.org/bot{bot_token}/setWebhook"
-    body = json.dumps(
-        {
-            "url": target_url,
-            "allowed_updates": ["message"],
-        }
-    ).encode("utf-8")
-
-    req = urllib_request.Request(
-        api_url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib_request.urlopen(req, timeout=10) as resp:
-            resp_data = json.loads(resp.read().decode("utf-8"))
-    except (urllib_error.URLError, urllib_error.HTTPError, TimeoutError) as exc:
-        raise HTTPException(status_code=502, detail=f"Telegram setWebhook failed: {exc}")
-
-    return {
-        "status": "ok" if resp_data.get("ok") else "error",
-        "webhook_url": target_url,
-        "telegram_response": resp_data,
-    }
-
-
-@app.post("/api/admin/test-grant-coins")
-def test_grant_coins(
-    x_admin_secret: Optional[str] = Header(default=None),
-    session: Session = Depends(get_session),
-):
-    admin_secret = os.getenv("ADMIN_SECRET", "").strip()
-    if admin_secret and x_admin_secret != admin_secret:
-        raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Secret")
-
-    # Find the target user by username
-    target_username = "lalindu_shalika"
-    user = session.exec(select(User).where(User.username == target_username)).first()
-    if not user:
-        raise HTTPException(status_code=404, detail=f"User '{target_username}' not found")
-
-    GRANT_AMOUNT = 100
-    user.coins += GRANT_AMOUNT
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-
-    return {
-        "status": "ok",
-        "username": user.username,
-        "coins_granted": GRANT_AMOUNT,
-        "new_total_coins": user.coins,
     }
