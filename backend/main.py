@@ -1715,6 +1715,88 @@ def calculate_brain_iq(points: int, streak: int) -> (int, str):
     return 95, "Thinker"
 
 
+def get_translated_question(q: QuizQuestion, lang: str) -> dict:
+    """Return quiz text in lang. English stays in question_en / options_en."""
+    try:
+        en_options = json.loads(q.options_json) if q.options_json else []
+        if not isinstance(en_options, list):
+            en_options = []
+    except Exception:
+        en_options = []
+
+    payload = {
+        "id": q.id,
+        "question": q.question,
+        "options": en_options,
+        "question_en": q.question,
+        "options_en": en_options,
+        "correct_index": q.correct_index,
+        "category": q.category,
+        "difficulty": q.difficulty,
+    }
+    code = (lang or "si").strip().lower() or "si"
+    if code in ("en", "english"):
+        return payload
+
+    pack = TRANSLATIONS.get(code) or {}
+    cached = pack.get(str(q.id)) or pack.get(q.question or "")
+    if isinstance(cached, dict) and cached.get("question") and cached.get("options"):
+        payload["question"] = cached["question"]
+        payload["options"] = cached["options"]
+        return payload
+
+    row = None
+    try:
+        SQLModel.metadata.create_all(engine)
+        with Session(engine) as session:
+            row = session.exec(
+                select(QuestionTranslation).where(
+                    QuestionTranslation.question_id == q.id,
+                    QuestionTranslation.lang == code,
+                )
+            ).first()
+            if row and row.question:
+                try:
+                    saved_opts = json.loads(row.options_json) if row.options_json else en_options
+                except Exception:
+                    saved_opts = en_options
+                payload["question"] = row.question
+                payload["options"] = saved_opts
+                return payload
+    except Exception:
+        row = None
+
+    try:
+        translator = GoogleTranslator(source="en", target=code)
+        texts = [q.question] + [str(opt) for opt in en_options]
+        translated = translator.translate_batch(texts)
+        if not translated or not translated[0]:
+            return payload
+        t_question = translated[0]
+        t_options = translated[1:] if len(translated) > 1 else en_options
+        if len(t_options) != len(en_options):
+            t_options = en_options
+        payload["question"] = t_question
+        payload["options"] = t_options
+    except Exception:
+        return payload
+
+    try:
+        with Session(engine) as session:
+            session.add(
+                QuestionTranslation(
+                    question_id=q.id,
+                    lang=code,
+                    question=payload["question"],
+                    options_json=json.dumps(payload["options"], ensure_ascii=False),
+                )
+            )
+            session.commit()
+    except Exception:
+        pass
+    return payload
+
+
 def serialize_user(user: User) -> dict:
     iq, title = calculate_brain_iq(user.total_score, user.streak)
     return {
@@ -1855,12 +1937,14 @@ def get_daily_quiz(
     init_data: Optional[str] = None,
     telegram_id: Optional[str] = None,
     username: Optional[str] = None,
+    lang: Optional[str] = None,
     x_telegram_init_data: Optional[str] = Header(default=None),
     session: Session = Depends(get_session),
 ):
     raw_init = init_data or x_telegram_init_data
     tg_user = verify_telegram_init_data(raw_init, telegram_id, username)
     user = get_or_create_user(session, tg_user)
+    chosen_lang = (lang or user.language or "si").strip().lower() or "si"
     today = date.today()
     today_str = today.isoformat()
 
@@ -1886,17 +1970,7 @@ def get_daily_quiz(
             else None
         ),
         "user": serialize_user(user),
-        "questions": [
-            {
-                "id": q.id,
-                "question": q.question,
-                "options": json.loads(q.options_json) if q.options_json else [],
-                "correct_index": q.correct_index,
-                "category": q.category,
-                "difficulty": q.difficulty,
-            }
-            for q in questions
-        ],
+        "questions": [get_translated_question(q, chosen_lang) for q in questions],
     }
 
 

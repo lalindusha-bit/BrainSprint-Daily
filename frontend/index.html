@@ -355,7 +355,9 @@
       timerId: null,
       lastResult: null,
       quizActive: false,
+      showEnglish: false,
       showLocal: true,
+      language: "si",
     };
 
     async function initLanguagePicker() {
@@ -451,7 +453,8 @@
         }
         state.user.language = code;
         state.language = code;
-        state.showLocal = (code !== 'en');
+        state.showEnglish = (code === 'en');
+        state.showLocal = !state.showEnglish;
         localStorage.setItem('user_language', code);
         showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
         closeLanguageModal();
@@ -460,7 +463,8 @@
         console.error("Exception setting language:", e);
         state.user.language = code;
         state.language = code;
-        state.showLocal = (code !== 'en');
+        state.showEnglish = (code === 'en');
+        state.showLocal = !state.showEnglish;
         localStorage.setItem('user_language', code);
         showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
         closeLanguageModal();
@@ -492,9 +496,10 @@
     }
 
     function toggleQuestionLang() {
-      state.showLocal = !state.showLocal;
+      state.showEnglish = !state.showEnglish;
+      state.showLocal = !state.showEnglish;
       renderQuestion();
-      showToast(`Showing ${state.showLocal ? 'Local' : 'English' } questions`);
+      showToast(`Showing ${state.showEnglish ? 'English' : 'Local'} questions`);
     }
 
     function apiHeaders() {
@@ -599,7 +604,11 @@
 
     async function loadDailyQuiz() {
       try {
-        const res = await fetch("/api/daily-quiz", { headers: apiHeaders() });
+        const lang = localStorage.getItem('user_language') || state.language || state.user?.language || 'si';
+        state.language = lang;
+        state.showEnglish = (lang === 'en');
+        state.showLocal = !state.showEnglish;
+        const res = await fetch("/api/daily-quiz?lang=" + encodeURIComponent(lang), { headers: apiHeaders() });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Failed to load quiz");
         state.user = data.user;
@@ -697,7 +706,10 @@
           enOptions = [];
         }
 
-        const rawOpts = q.options || q.choices || q.options_en || enOptions;
+        const showEnglish = state.showEnglish === true;
+        const rawOpts = showEnglish
+          ? (q.options_en || q.options || q.choices || enOptions)
+          : (q.options || q.choices || q.options_en || enOptions);
         let optsArray = [];
         if (typeof rawOpts === "string") {
           try { optsArray = JSON.parse(rawOpts); } catch (e) { optsArray = [rawOpts]; }
@@ -707,8 +719,9 @@
           optsArray = enOptions;
         }
 
-        const showLocal = state.showLocal;
-        const qText = q.question || q.text || q.prompt || q.question_en || "No question text";
+        const qText = showEnglish
+          ? (q.question_en || q.question || q.text || q.prompt || "No question text")
+          : (q.question || q.text || q.prompt || q.question_en || "No question text");
         document.getElementById("q-text").textContent = qText;
 
         optsArray.forEach((opt, idx) => {
