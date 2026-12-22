@@ -308,7 +308,7 @@
       const ptsInTier = nextTier ? nextTierMinPts - current.minPts : 0;
       const ptsProgress = nextTier ? u.total_score - current.minPts : ptsInTier;
       const pct = nextTier ? Math.min(100, Math.max(0, (ptsProgress / ptsInTier) * 100)) : 100;
-      document.getElementById("home-iq-badge").textContent = `🧠 Tier ${current.tier}/6 • ${u.iq_title} (IQ ${u.brain_iq} – ${current.range})`;
+      document.getElementById("home-iq-badge").textContent = `🧠 Tier ${current.tier}/6 • ${u.iq_title} (IQ ${u.brain_iq})`;
       document.getElementById("home-iq-progress").textContent = `Next: ${nextTierLabel} (IQ ${nextTierRange}) — ${ptsNeeded} pts needed`;
       document.getElementById("home-iq-bar").style.width = `${pct}%`;
 
