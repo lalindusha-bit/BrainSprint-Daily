@@ -445,25 +445,26 @@
           headers: apiHeaders(),
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
-          state.user.language = code;
-          state.language = code;
-          localStorage.setItem('user_language', code);
-          showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
-          closeLanguageModal();
-        } else {
-          state.user.language = code;
-          state.language = code;
-          localStorage.setItem('user_language', code);
-          showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
-          closeLanguageModal();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          console.error("API Error setting language:", res.status, data);
         }
-      } catch (e) {
         state.user.language = code;
         state.language = code;
+        state.showLocal = (code !== 'en');
         localStorage.setItem('user_language', code);
         showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
         closeLanguageModal();
+        await loadDailyQuiz();
+      } catch (e) {
+        console.error("Exception setting language:", e);
+        state.user.language = code;
+        state.language = code;
+        state.showLocal = (code !== 'en');
+        localStorage.setItem('user_language', code);
+        showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
+        closeLanguageModal();
+        await loadDailyQuiz();
       }
     }
 
