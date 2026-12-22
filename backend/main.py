@@ -1518,13 +1518,24 @@ def get_session():
 
 def init_db():
     SQLModel.metadata.create_all(engine)
-    # Migration: add language column if missing
+    # Migration: safe PRAGMA checks and column additions for user and quizquestion
     with Session(engine) as session:
         try:
-            session.exec(text("ALTER TABLE user ADD COLUMN language TEXT DEFAULT ''"))
-            session.commit()
+            user_cols = [row[1] for row in session.exec(text("PRAGMA table_info(user)")).all()]
+            if "language" not in user_cols:
+                session.exec(text("ALTER TABLE user ADD COLUMN language TEXT DEFAULT ''"))
+                session.commit()
         except Exception:
             session.rollback()
+
+        try:
+            qq_cols = [row[1] for row in session.exec(text("PRAGMA table_info(quizquestion)")).all()]
+            if "difficulty" not in qq_cols:
+                session.exec(text("ALTER TABLE quizquestion ADD COLUMN difficulty TEXT DEFAULT 'medium'"))
+                session.commit()
+        except Exception:
+            session.rollback()
+
         existing_count = len(session.exec(select(QuizQuestion)).all())
         if existing_count == 0:
             for item in SEED_QUESTIONS:
