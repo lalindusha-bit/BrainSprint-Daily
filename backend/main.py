@@ -36,6 +36,13 @@ for lang_code in ["si", "hi", "ta"]:
     except Exception:
         TRANSLATIONS[lang_code] = {}
 
+# Pre-translated Sinhala bank, looked up by the English question text so it
+# stays correct even if database ids change.
+with open(BASE_DIR / "questions_si.json", "r", encoding="utf-8") as f:
+    SINHALA_BANK: Dict[str, dict] = {
+        item["question_en"].strip(): item for item in json.load(f).values()
+    }
+
 engine = create_engine(
     f"sqlite:///{DB_PATH}",
     connect_args={"check_same_thread": False},
@@ -1735,11 +1742,6 @@ MYMEMORY_LOCALES = {
 }
 
 
-def debug_error(e) -> str:
-    """One-line error for the debug badge, 120 characters at most."""
-    return " ".join(f"error: {e}".split())[:120]
-
-
 def check_translation(result, expected: int) -> List[str]:
     """Reject partial results and quota notices so they are never cached."""
     if not result or len(result) != expected or not all(result):
@@ -1784,12 +1786,19 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
         "correct_index": q.correct_index,
         "category": q.category,
         "difficulty": q.difficulty,
-        "debug_lang": (lang or ""),
-        "debug_trans_status": "ok",
     }
     code = (lang or "si").strip().lower() or "si"
-    payload["debug_lang"] = code
     if code in ("en", "english"):
+        return payload
+
+    if code == "si":
+        # Sinhala never calls a live translator; unknown questions stay English.
+        item = SINHALA_BANK.get((q.question or "").strip())
+        if item and len(item["options"]) == len(en_options):
+            payload["question"] = item["question"]
+            payload["options"] = item["options"]
+        else:
+            print(f"questions_si.json has no match for question {q.id}")
         return payload
 
     pack = TRANSLATIONS.get(code) or {}
@@ -1797,7 +1806,6 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
     if isinstance(cached, dict) and cached.get("question") and cached.get("options"):
         payload["question"] = cached["question"]
         payload["options"] = cached["options"]
-        payload["debug_trans_status"] = "cache_hit"
         return payload
 
     try:
@@ -1816,18 +1824,16 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
                     saved_opts = en_options
                 payload["question"] = row.question
                 payload["options"] = saved_opts
-                payload["debug_trans_status"] = "cache_hit"
                 return payload
     except Exception as e:
-        payload["debug_trans_status"] = debug_error(e)
+        print(f"translation cache read failed: {e}")
 
     try:
         translated = translate_texts([q.question] + [str(opt) for opt in en_options], code)
         payload["question"] = translated[0]
         payload["options"] = translated[1:]
-        payload["debug_trans_status"] = "ok"
     except Exception as e:
-        payload["debug_trans_status"] = debug_error(e)
+        print(f"translation to {code} failed: {e}")
         return payload
 
     try:
@@ -1842,8 +1848,7 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
             )
             session.commit()
     except Exception as e:
-        if payload.get("debug_trans_status") == "ok":
-            payload["debug_trans_status"] = debug_error(e)
+        print(f"translation cache write failed: {e}")
     return payload
 
 
@@ -2011,6 +2016,7 @@ def get_daily_quiz(
         try:
             item = get_translated_question(q, chosen_lang)
         except Exception as e:
+            print(f"question {q.id} failed: {e}")
             item = {
                 "id": q.id,
                 "question": q.question,
@@ -2020,11 +2026,7 @@ def get_daily_quiz(
                 "correct_index": q.correct_index,
                 "category": q.category,
                 "difficulty": q.difficulty,
-                "debug_lang": chosen_lang,
-                "debug_trans_status": debug_error(e),
             }
-        item["debug_lang"] = item.get("debug_lang") or chosen_lang
-        item["debug_trans_status"] = item.get("debug_trans_status") or "ok"
         translated.append(item)
     return {
         "date": today_str,

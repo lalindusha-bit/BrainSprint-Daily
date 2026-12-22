@@ -1,0 +1,1902 @@
+{
+ "1": {
+  "question_en": "Which planet in our solar system has the most confirmed moons?",
+  "question": "අපේ සෞරග්‍රහ මණ්ඩලයේ තහවුරු කළ චන්ද්‍රයන් වැඩිම ගණනක් ඇති ග්‍රහලෝකය කුමක්ද?",
+  "options": [
+   "බ්‍රහස්පති",
+   "සෙනසුරු",
+   "යුරේනස්",
+   "නෙප්චූන්"
+  ]
+ },
+ "2": {
+  "question_en": "What is the chemical symbol for Gold?",
+  "question": "රත්‍රන්වල රසායනික සංකේතය කුමක්ද?",
+  "options": [
+   "Gd",
+   "Ag",
+   "Au",
+   "Go"
+  ]
+ },
+ "3": {
+  "question_en": "Which organelle is known as the powerhouse of the cell?",
+  "question": "සෛලයේ බලාගාරය ලෙස හඳුන්වන ඉන්ද්‍රියිකාව කුමක්ද?",
+  "options": [
+   "රයිබොසෝමය",
+   "න්‍යෂ්ටිය",
+   "ගොල්ගි සංකීර්ණය",
+   "මයිටොකොන්ඩ්‍රියම"
+  ]
+ },
+ "4": {
+  "question_en": "At what temperature are Celsius and Fahrenheit equal?",
+  "question": "සෙල්සියස් සහ ෆැරන්හයිට් අගයන් සමාන වන්නේ කුමන උෂ්ණත්වයේදීද?",
+  "options": [
+   "0",
+   "-32",
+   "-40",
+   "-273"
+  ]
+ },
+ "5": {
+  "question_en": "Which gas makes up about 78% of Earth's atmosphere?",
+  "question": "පෘථිවි වායුගෝලයෙන් 78%ක් පමණ සෑදී ඇත්තේ කුමන වායුවෙන්ද?",
+  "options": [
+   "ඔක්සිජන්",
+   "නයිට්‍රජන්",
+   "කාබන් ඩයොක්සයිඩ්",
+   "ආගන්"
+  ]
+ },
+ "6": {
+  "question_en": "What does HTTP status code 200 indicate?",
+  "question": "HTTP තත්ත්ව කේතය 200 මගින් දැක්වෙන්නේ කුමක්ද?",
+  "options": [
+   "Created (සාදන ලදී)",
+   "Not Found (හමු නොවීය)",
+   "OK (සාර්ථකයි)",
+   "Unauthorized (අවසර නැත)"
+  ]
+ },
+ "7": {
+  "question_en": "Which data structure operates on a Last-In, First-Out (LIFO) basis?",
+  "question": "අවසානයට ඇතුළු වූ දේ මුලින්ම පිටවන (LIFO) ක්‍රමයට ක්‍රියා කරන දත්ත ව්‍යුහය කුමක්ද?",
+  "options": [
+   "Queue (පෝලිම)",
+   "Stack (අට්ටිය)",
+   "Linked List (සම්බන්ධිත ලැයිස්තුව)",
+   "Hash Map (හෑෂ් සිතියම)"
+  ]
+ },
+ "8": {
+  "question_en": "In Git, which command creates a new branch and switches to it?",
+  "question": "Git හි නව branch එකක් සාදා එයට මාරු වන විධානය කුමක්ද?",
+  "options": [
+   "git branch -d",
+   "git checkout -b",
+   "git merge",
+   "git rebase"
+  ]
+ },
+ "9": {
+  "question_en": "What is the binary representation of the decimal number 13?",
+  "question": "දශමය සංඛ්‍යාව 13 හි ද්විමය නිරූපණය කුමක්ද?",
+  "options": [
+   "1011",
+   "1100",
+   "1101",
+   "1110"
+  ]
+ },
+ "10": {
+  "question_en": "Which port does HTTPS use by default?",
+  "question": "HTTPS පෙරනිමියෙන් භාවිත කරන port අංකය කුමක්ද?",
+  "options": [
+   "22",
+   "80",
+   "443",
+   "8080"
+  ]
+ },
+ "11": {
+  "question_en": "What is the value of 15% of 200?",
+  "question": "200න් 15%ක අගය කීයද?",
+  "options": [
+   "25",
+   "30",
+   "35",
+   "40"
+  ]
+ },
+ "12": {
+  "question_en": "What is the smallest prime number?",
+  "question": "කුඩාම ප්‍රථමක සංඛ්‍යාව කුමක්ද?",
+  "options": [
+   "0",
+   "1",
+   "2",
+   "3"
+  ]
+ },
+ "13": {
+  "question_en": "If 3x + 7 = 22, what is the value of x?",
+  "question": "3x + 7 = 22 නම්, x හි අගය කීයද?",
+  "options": [
+   "3",
+   "4",
+   "5",
+   "6"
+  ]
+ },
+ "14": {
+  "question_en": "What is the sum of interior angles of a triangle in degrees?",
+  "question": "ත්‍රිකෝණයක අභ්‍යන්තර කෝණවල එකතුව අංශක කීයද?",
+  "options": [
+   "90",
+   "180",
+   "270",
+   "360"
+  ]
+ },
+ "15": {
+  "question_en": "What is 2 to the power of 8?",
+  "question": "2 හි 8 වන බලය කීයද?",
+  "options": [
+   "128",
+   "256",
+   "512",
+   "64"
+  ]
+ },
+ "16": {
+  "question_en": "If a train travels at 90 km/h, how far does it go in 40 minutes?",
+  "question": "දුම්රියක් පැයට කිලෝමීටර් 90ක වේගයෙන් ගමන් කරන්නේ නම්, මිනිත්තු 40කදී එය කොපමණ දුරක් යයිද?",
+  "options": [
+   "කි.මී. 45",
+   "කි.මී. 50",
+   "කි.මී. 60",
+   "කි.මී. 75"
+  ]
+ },
+ "17": {
+  "question_en": "What comes next in the sequence: 2, 6, 12, 20, 30, ...?",
+  "question": "මෙම අනුක්‍රමයේ ඊළඟට එන්නේ කුමක්ද: 2, 6, 12, 20, 30, ...?",
+  "options": [
+   "36",
+   "40",
+   "42",
+   "44"
+  ]
+ },
+ "18": {
+  "question_en": "All Bloops are Razzies. All Razzies are Lazzies. Therefore, all Bloops are definitely:",
+  "question": "සියලුම Bloops, Razzies වේ. සියලුම Razzies, Lazzies වේ. එබැවින් සියලුම Bloops අනිවාර්යයෙන්ම:",
+  "options": [
+   "Lazzies වේ",
+   "Lazzies නොවේ",
+   "Razzies පමණක් වේ",
+   "තීරණය කළ නොහැක"
+  ]
+ },
+ "19": {
+  "question_en": "A bat and a ball cost $1.10 total. The bat costs $1.00 more than the ball. How much does the ball cost?",
+  "question": "පිත්තක සහ බෝලයක මුළු මිල $1.10 කි. පිත්ත බෝලයට වඩා $1.00ක් මිල වැඩිය. බෝලයේ මිල කීයද?",
+  "options": [
+   "$0.10",
+   "$0.05",
+   "$0.15",
+   "$0.01"
+  ]
+ },
+ "20": {
+  "question_en": "If 5 machines take 5 minutes to make 5 widgets, how long would 100 machines take to make 100 widgets?",
+  "question": "යන්ත්‍ර 5කට උපාංග 5ක් සෑදීමට මිනිත්තු 5ක් ගත වේ නම්, යන්ත්‍ර 100කට උපාංග 100ක් සෑදීමට කොපමණ කාලයක් ගත වේද?",
+  "options": [
+   "මිනිත්තු 100",
+   "මිනිත්තු 20",
+   "මිනිත්තු 5",
+   "මිනිත්තු 1"
+  ]
+ },
+ "21": {
+  "question_en": "What is the capital city of Poland?",
+  "question": "පෝලන්තයේ අගනුවර කුමක්ද?",
+  "options": [
+   "ක්‍රැකෝව්",
+   "ග්ඩැන්ස්ක්",
+   "වෝර්සෝ",
+   "ව්‍රොස්ලාව්"
+  ]
+ },
+ "22": {
+  "question_en": "Which river flows through Cairo, Egypt?",
+  "question": "ඊජිප්තුවේ කයිරෝ නගරය හරහා ගලා යන ගංගාව කුමක්ද?",
+  "options": [
+   "ඇමසන්",
+   "නයිල්",
+   "ටයිග්‍රිස්",
+   "ඩැනියුබ්"
+  ]
+ },
+ "23": {
+  "question_en": "Which country has the longest coastline in the world?",
+  "question": "ලෝකයේ දිගම වෙරළ තීරය ඇති රට කුමක්ද?",
+  "options": [
+   "රුසියාව",
+   "ඕස්ට්‍රේලියාව",
+   "කැනඩාව",
+   "ඉන්දුනීසියාව"
+  ]
+ },
+ "24": {
+  "question_en": "Mount Kilimanjaro is located in which country?",
+  "question": "කිලිමන්ජාරෝ කන්ද පිහිටා ඇත්තේ කුමන රටේද?",
+  "options": [
+   "කෙන්යාව",
+   "ටැන්සානියාව",
+   "ඉතියෝපියාව",
+   "උගන්ඩාව"
+  ]
+ },
+ "25": {
+  "question_en": "Which ocean is the deepest on Earth?",
+  "question": "පෘථිවියේ ගැඹුරුම සාගරය කුමක්ද?",
+  "options": [
+   "අත්ලාන්තික් සාගරය",
+   "ඉන්දියන් සාගරය",
+   "පැසිෆික් සාගරය",
+   "ආක්ටික් සාගරය"
+  ]
+ },
+ "26": {
+  "question_en": "Which planet is known as the Red Planet?",
+  "question": "රතු ග්‍රහලෝකය ලෙස හඳුන්වන්නේ කුමන ග්‍රහලෝකයද?",
+  "options": [
+   "සිකුරු",
+   "අඟහරු",
+   "බ්‍රහස්පති",
+   "සෙනසුරු"
+  ]
+ },
+ "27": {
+  "question_en": "What is the hardest natural substance on Earth?",
+  "question": "පෘථිවියේ ඇති දෘඪතම ස්වාභාවික ද්‍රව්‍යය කුමක්ද?",
+  "options": [
+   "රත්‍රන්",
+   "යකඩ",
+   "දියමන්ති",
+   "ක්වාට්ස්"
+  ]
+ },
+ "28": {
+  "question_en": "What is the atomic number of carbon?",
+  "question": "කාබන්වල පරමාණුක ක්‍රමාංකය කීයද?",
+  "options": [
+   "6",
+   "12",
+   "1",
+   "0"
+  ]
+ },
+ "29": {
+  "question_en": "Which layer of Earth's atmosphere is closest to the surface?",
+  "question": "පෘථිවි වායුගෝලයේ මතුපිටට ආසන්නතම ස්තරය කුමක්ද?",
+  "options": [
+   "තාපගෝලය",
+   "මධ්‍යගෝලය",
+   "ස්ථරගෝලය",
+   "පරිවර්තී ගෝලය"
+  ]
+ },
+ "30": {
+  "question_en": "What is the speed of light approximately?",
+  "question": "ආලෝකයේ වේගය ආසන්න වශයෙන් කොපමණද?",
+  "options": [
+   "තත්පරයට කි.මී. 300",
+   "තත්පරයට කි.මී. 3000",
+   "තත්පරයට කි.මී. 300,000",
+   "තත්පරයට කි.මී. 3,000,000"
+  ]
+ },
+ "31": {
+  "question_en": "Which blood cell fights infection?",
+  "question": "ආසාදනවලට එරෙහිව සටන් කරන රුධිර සෛල වර්ගය කුමක්ද?",
+  "options": [
+   "රතු රුධිරාණු",
+   "සුදු රුධිරාණු",
+   "පට්ටිකා",
+   "ප්ලාස්මාව"
+  ]
+ },
+ "32": {
+  "question_en": "What is the chemical formula for water?",
+  "question": "ජලයේ රසායනික සූත්‍රය කුමක්ද?",
+  "options": [
+   "H2O",
+   "CO2",
+   "O2",
+   "NaCl"
+  ]
+ },
+ "33": {
+  "question_en": "Which planet is closest to the Sun?",
+  "question": "සූර්යයාට ආසන්නතම ග්‍රහලෝකය කුමක්ද?",
+  "options": [
+   "පෘථිවිය",
+   "සිකුරු",
+   "බුධ",
+   "අඟහරු"
+  ]
+ },
+ "34": {
+  "question_en": "What do plants primarily absorb from the air during photosynthesis?",
+  "question": "ප්‍රභාසංශ්ලේෂණයේදී ශාක ප්‍රධාන වශයෙන් වාතයෙන් උරා ගන්නේ කුමක්ද?",
+  "options": [
+   "ඔක්සිජන්",
+   "නයිට්‍රජන්",
+   "කාබන් ඩයොක්සයිඩ්",
+   "හයිඩ්‍රජන්"
+  ]
+ },
+ "35": {
+  "question_en": "Which scientist developed the theory of general relativity?",
+  "question": "සාමාන්‍ය සාපේක්ෂතාවාදය ඉදිරිපත් කළ විද්‍යාඥයා කවුද?",
+  "options": [
+   "නිව්ටන්",
+   "අයින්ස්ටයින්",
+   "ටෙස්ලා",
+   "හෝකින්"
+  ]
+ },
+ "36": {
+  "question_en": "What is the smallest unit of matter that retains chemical properties?",
+  "question": "රසායනික ගුණ රඳවා ගන්නා පදාර්ථයේ කුඩාම ඒකකය කුමක්ද?",
+  "options": [
+   "පරමාණුව",
+   "අණුව",
+   "ඉලෙක්ට්‍රෝනය",
+   "ප්‍රෝටෝනය"
+  ]
+ },
+ "37": {
+  "question_en": "Which layer of the Sun is visible to the naked eye?",
+  "question": "සූර්යයාගේ පියවි ඇසට පෙනෙන ස්තරය කුමක්ද?",
+  "options": [
+   "හරය",
+   "ප්‍රභාගෝලය",
+   "වර්ණගෝලය",
+   "කොරෝනාව"
+  ]
+ },
+ "38": {
+  "question_en": "What is the main gas produced by photosynthesis?",
+  "question": "ප්‍රභාසංශ්ලේෂණයෙන් නිපදවන ප්‍රධාන වායුව කුමක්ද?",
+  "options": [
+   "ඔක්සිජන්",
+   "කාබන් ඩයොක්සයිඩ්",
+   "නයිට්‍රජන්",
+   "හයිඩ්‍රජන්"
+  ]
+ },
+ "39": {
+  "question_en": "Which element has the symbol Fe?",
+  "question": "Fe සංකේතය ඇති මූලද්‍රව්‍යය කුමක්ද?",
+  "options": [
+   "යකඩ",
+   "ෆෙරම්",
+   "රිදී",
+   "සල්ෆර්"
+  ]
+ },
+ "40": {
+  "question_en": "Which organelle converts food into energy for the cell?",
+  "question": "සෛලය සඳහා ආහාර ශක්තිය බවට පරිවර්තනය කරන ඉන්ද්‍රියිකාව කුමක්ද?",
+  "options": [
+   "මයිටොකොන්ඩ්‍රියම",
+   "හරිතලවය",
+   "න්‍යෂ්ටිය",
+   "රයිබොසෝමය"
+  ]
+ },
+ "41": {
+  "question_en": "What is the hardest substance found in the human body?",
+  "question": "මිනිස් සිරුරේ ඇති දෘඪතම ද්‍රව්‍යය කුමක්ද?",
+  "options": [
+   "අස්ථි",
+   "දත් එනැමලය",
+   "සම",
+   "කාටිලේජ"
+  ]
+ },
+ "42": {
+  "question_en": "What does DNA stand for?",
+  "question": "DNA යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Deoxyribonucleic Acid",
+   "Deoxyribonucleoside Acid",
+   "Dibonucleic Acid",
+   "Double Nucleic Acid"
+  ]
+ },
+ "43": {
+  "question_en": "Which planet is known for having rings?",
+  "question": "වළලු ඇති ග්‍රහලෝකය කුමක්ද?",
+  "options": [
+   "පෘථිවිය",
+   "අඟහරු",
+   "බ්‍රහස්පති",
+   "පෘථිවිය හැර ඉහත සියල්ල"
+  ]
+ },
+ "44": {
+  "question_en": "What is the pH of pure water?",
+  "question": "පිරිසිදු ජලයේ pH අගය කීයද?",
+  "options": [
+   "0",
+   "7",
+   "14",
+   "ඉහත කිසිවක් නොවේ"
+  ]
+ },
+ "45": {
+  "question_en": "Which blood type is known as the universal donor?",
+  "question": "සාර්වත්‍ර දායකයා ලෙස හඳුන්වන රුධිර වර්ගය කුමක්ද?",
+  "options": [
+   "O",
+   "AB",
+   "A",
+   "B"
+  ]
+ },
+ "46": {
+  "question_en": "Which planet has the Great Red Spot?",
+  "question": "මහා රතු ලපය (Great Red Spot) ඇති ග්‍රහලෝකය කුමක්ද?",
+  "options": [
+   "සෙනසුරු",
+   "බ්‍රහස්පති",
+   "යුරේනස්",
+   "නෙප්චූන්"
+  ]
+ },
+ "47": {
+  "question_en": "What is the nearest star to Earth?",
+  "question": "පෘථිවියට ආසන්නතම තාරකාව කුමක්ද?",
+  "options": [
+   "ප්‍රොක්සිමා සෙන්ටෝරි",
+   "සිරියස්",
+   "සූර්යයා",
+   "ඇල්ෆා සෙන්ටෝරි"
+  ]
+ },
+ "48": {
+  "question_en": "Which metal is liquid at room temperature?",
+  "question": "කාමර උෂ්ණත්වයේදී ද්‍රවයක් ලෙස පවතින ලෝහය කුමක්ද?",
+  "options": [
+   "යකඩ",
+   "රත්‍රන්",
+   "රසදිය",
+   "සෝඩියම්"
+  ]
+ },
+ "49": {
+  "question_en": "What is the basic unit of heredity?",
+  "question": "ප්‍රවේණියේ මූලික ඒකකය කුමක්ද?",
+  "options": [
+   "ජානය",
+   "සෛලය",
+   "පරමාණුව",
+   "අවයවය"
+  ]
+ },
+ "50": {
+  "question_en": "Which planet has the longest day?",
+  "question": "දිගම දවස ඇති ග්‍රහලෝකය කුමක්ද?",
+  "options": [
+   "පෘථිවිය",
+   "සිකුරු",
+   "අඟහරු",
+   "බුධ"
+  ]
+ },
+ "51": {
+  "question_en": "What organ pumps blood through the human body?",
+  "question": "මිනිස් සිරුර පුරා රුධිරය පොම්ප කරන අවයවය කුමක්ද?",
+  "options": [
+   "මොළය",
+   "හදවත",
+   "පෙණහලු",
+   "අක්මාව"
+  ]
+ },
+ "52": {
+  "question_en": "Which planet is the largest in our solar system?",
+  "question": "අපේ සෞරග්‍රහ මණ්ඩලයේ විශාලතම ග්‍රහලෝකය කුමක්ද?",
+  "options": [
+   "පෘථිවිය",
+   "බ්‍රහස්පති",
+   "සෙනසුරු",
+   "යුරේනස්"
+  ]
+ },
+ "53": {
+  "question_en": "What does CPU stand for?",
+  "question": "CPU යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Central Processing Unit",
+   "Computer Personal Unit",
+   "Central Processor Unit",
+   "Control Processing Unit"
+  ]
+ },
+ "54": {
+  "question_en": "Which company developed the Python programming language?",
+  "question": "Python ක්‍රමලේඛන භාෂාව සංවර්ධනය කළ ආයතනය කුමක්ද?",
+  "options": [
+   "Google",
+   "Microsoft",
+   "Python Software Foundation",
+   "Apple"
+  ]
+ },
+ "55": {
+  "question_en": "Which programming language uses the .js file extension?",
+  "question": ".js ගොනු දිගුව භාවිත කරන ක්‍රමලේඛන භාෂාව කුමක්ද?",
+  "options": [
+   "Java",
+   "JavaScript",
+   "Python",
+   "C#"
+  ]
+ },
+ "56": {
+  "question_en": "What does RAM stand for?",
+  "question": "RAM යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Random Access Memory",
+   "Read Access Memory",
+   "Remote Access Memory",
+   "Real Access Memory"
+  ]
+ },
+ "57": {
+  "question_en": "Which company created the iPhone?",
+  "question": "iPhone නිර්මාණය කළ සමාගම කුමක්ද?",
+  "options": [
+   "Samsung",
+   "Apple",
+   "Google",
+   "Microsoft"
+  ]
+ },
+ "58": {
+  "question_en": "What does URL stand for?",
+  "question": "URL යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Uniform Resource Locator",
+   "Universal Resource Locator",
+   "Uniform Reference Locator",
+   "Uniform Resource Link"
+  ]
+ },
+ "59": {
+  "question_en": "Which programming language is known for its use in data science and AI?",
+  "question": "දත්ත විද්‍යාව සහ AI සඳහා භාවිතයෙන් ප්‍රසිද්ධ ක්‍රමලේඛන භාෂාව කුමක්ද?",
+  "options": [
+   "Python",
+   "COBOL",
+   "Fortran",
+   "Assembly"
+  ]
+ },
+ "60": {
+  "question_en": "What does HTML stand for?",
+  "question": "HTML යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "HyperText Markup Language",
+   "HighText Markup Language",
+   "Hyper Transfer Markup Language",
+   "කිසිවක් නොවේ"
+  ]
+ },
+ "61": {
+  "question_en": "Which company developed the Windows operating system?",
+  "question": "Windows මෙහෙයුම් පද්ධතිය සංවර්ධනය කළ සමාගම කුමක්ද?",
+  "options": [
+   "Apple",
+   "Microsoft",
+   "Google",
+   "IBM"
+  ]
+ },
+ "62": {
+  "question_en": "What does SSD stand for?",
+  "question": "SSD යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Solid State Drive",
+   "System State Drive",
+   "Solid Storage Drive",
+   "Standard State Drive"
+  ]
+ },
+ "63": {
+  "question_en": "Which programming language was developed by James Gosling?",
+  "question": "ජේම්ස් ගොස්ලිං විසින් සංවර්ධනය කළ ක්‍රමලේඛන භාෂාව කුමක්ද?",
+  "options": [
+   "C++",
+   "Java",
+   "Python",
+   "Ruby"
+  ]
+ },
+ "64": {
+  "question_en": "What does DNS stand for?",
+  "question": "DNS යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Domain Name System",
+   "Data Name System",
+   "Digital Name System",
+   "Domain Network Service"
+  ]
+ },
+ "65": {
+  "question_en": "Which company acquired GitHub in 2018?",
+  "question": "2018 දී GitHub මිලදී ගත් සමාගම කුමක්ද?",
+  "options": [
+   "Google",
+   "Microsoft",
+   "Amazon",
+   "Apple"
+  ]
+ },
+ "66": {
+  "question_en": "What does API stand for?",
+  "question": "API යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Application Programming Interface",
+   "Application Program Interface",
+   "Advanced Programming Interface",
+   "කිසිවක් නොවේ"
+  ]
+ },
+ "67": {
+  "question_en": "Which social media platform was founded by Mark Zuckerberg?",
+  "question": "මාක් සකර්බර්ග් විසින් ආරම්භ කළ සමාජ මාධ්‍ය වේදිකාව කුමක්ද?",
+  "options": [
+   "Twitter",
+   "Facebook",
+   "Instagram",
+   "LinkedIn"
+  ]
+ },
+ "68": {
+  "question_en": "What does GPU stand for?",
+  "question": "GPU යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Graphics Processing Unit",
+   "General Processing Unit",
+   "Graphic Processor Unit",
+   "කිසිවක් නොවේ"
+  ]
+ },
+ "69": {
+  "question_en": "Which programming language uses the .py file extension?",
+  "question": ".py ගොනු දිගුව භාවිත කරන ක්‍රමලේඛන භාෂාව කුමක්ද?",
+  "options": [
+   "Java",
+   "Python",
+   "C++",
+   "Ruby"
+  ]
+ },
+ "70": {
+  "question_en": "What does IoT stand for?",
+  "question": "IoT යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Internet of Things",
+   "Intranet of Things",
+   "Internet of Tools",
+   "කිසිවක් නොවේ"
+  ]
+ },
+ "71": {
+  "question_en": "Which company developed the Android operating system?",
+  "question": "Android මෙහෙයුම් පද්ධතිය සංවර්ධනය කළ සමාගම කුමක්ද?",
+  "options": [
+   "Apple",
+   "Google",
+   "Microsoft",
+   "Samsung"
+  ]
+ },
+ "72": {
+  "question_en": "What does CSS stand for?",
+  "question": "CSS යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Cascading Style Sheets",
+   "Creative Style Sheets",
+   "Computer Style Sheets",
+   "කිසිවක් නොවේ"
+  ]
+ },
+ "73": {
+  "question_en": "Which protocol is used to send email?",
+  "question": "ඊමේල් යැවීම සඳහා භාවිත කරන ප්‍රොටෝකෝලය කුමක්ද?",
+  "options": [
+   "SMTP",
+   "HTTP",
+   "FTP",
+   "DNS"
+  ]
+ },
+ "74": {
+  "question_en": "What does USB stand for?",
+  "question": "USB යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Universal Serial Bus",
+   "Universal System Bus",
+   "Unique Serial Bus",
+   "කිසිවක් නොවේ"
+  ]
+ },
+ "75": {
+  "question_en": "Which programming language is used for Android development?",
+  "question": "Android යෙදුම් සංවර්ධනය සඳහා භාවිත කරන ක්‍රමලේඛන භාෂාව කුමක්ද?",
+  "options": [
+   "Swift",
+   "Kotlin",
+   "Ruby",
+   "Perl"
+  ]
+ },
+ "76": {
+  "question_en": "What does JSON stand for?",
+  "question": "JSON යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "JavaScript Object Notation",
+   "JavaScript Oriented Notation",
+   "කිසිවක් නොවේ",
+   "Java Source Object Notation"
+  ]
+ },
+ "77": {
+  "question_en": "Which company created the PlayStation console?",
+  "question": "PlayStation ක්‍රීඩා උපකරණය නිර්මාණය කළ සමාගම කුමක්ද?",
+  "options": [
+   "Microsoft",
+   "Nintendo",
+   "Sony",
+   "Sega"
+  ]
+ },
+ "78": {
+  "question_en": "What does VPN stand for?",
+  "question": "VPN යන්නෙහි සම්පූර්ණ නම කුමක්ද?",
+  "options": [
+   "Virtual Private Network",
+   "Very Private Network",
+   "Virtual Public Network",
+   "කිසිවක් නොවේ"
+  ]
+ },
+ "79": {
+  "question_en": "What is the square root of 144?",
+  "question": "144 හි වර්ගමූලය කීයද?",
+  "options": [
+   "12",
+   "11",
+   "10",
+   "13"
+  ]
+ },
+ "80": {
+  "question_en": "What is 7 times 8?",
+  "question": "7 වරක් 8 කීයද?",
+  "options": [
+   "54",
+   "56",
+   "58",
+   "60"
+  ]
+ },
+ "81": {
+  "question_en": "What is the next prime number after 20?",
+  "question": "20ට පසු ඊළඟ ප්‍රථමක සංඛ්‍යාව කුමක්ද?",
+  "options": [
+   "21",
+   "22",
+   "23",
+   "24"
+  ]
+ },
+ "82": {
+  "question_en": "What is the value of pi rounded to two decimal places?",
+  "question": "පයි (π) හි අගය දශමස්ථාන දෙකකට වටයා ගත් විට කීයද?",
+  "options": [
+   "3.1",
+   "3.14",
+   "3.141",
+   "3.00"
+  ]
+ },
+ "83": {
+  "question_en": "What is 15% of 400?",
+  "question": "400න් 15%ක් කීයද?",
+  "options": [
+   "50",
+   "60",
+   "70",
+   "80"
+  ]
+ },
+ "84": {
+  "question_en": "What is the average of 10, 20, and 30?",
+  "question": "10, 20 සහ 30 හි සාමාන්‍යය කීයද?",
+  "options": [
+   "20",
+   "15",
+   "25",
+   "18"
+  ]
+ },
+ "85": {
+  "question_en": "What is 2 to the power of 10?",
+  "question": "2 හි 10 වන බලය කීයද?",
+  "options": [
+   "512",
+   "1024",
+   "2048",
+   "256"
+  ]
+ },
+ "86": {
+  "question_en": "Which number is divisible by 7?",
+  "question": "7න් ඉතිරි නැතිව බෙදෙන සංඛ්‍යාව කුමක්ද?",
+  "options": [
+   "14",
+   "15",
+   "16",
+   "17"
+  ]
+ },
+ "87": {
+  "question_en": "What is the perimeter of a square with side 5?",
+  "question": "පැත්තක දිග 5ක් වන සමචතුරස්‍රයක පරිමිතිය කීයද?",
+  "options": [
+   "20",
+   "25",
+   "10",
+   "15"
+  ]
+ },
+ "88": {
+  "question_en": "What is 3.5 times 4?",
+  "question": "3.5 වරක් 4 කීයද?",
+  "options": [
+   "12",
+   "14",
+   "16",
+   "18"
+  ]
+ },
+ "89": {
+  "question_en": "What is the greatest common divisor of 12 and 18?",
+  "question": "12 සහ 18 හි මහා පොදු සාධකය කීයද?",
+  "options": [
+   "6",
+   "4",
+   "3",
+   "2"
+  ]
+ },
+ "90": {
+  "question_en": "What is the median of 5, 10, 15, 20?",
+  "question": "5, 10, 15, 20 හි මධ්‍යස්ථය කීයද?",
+  "options": [
+   "12.5",
+   "15",
+   "10",
+   "17.5"
+  ]
+ },
+ "91": {
+  "question_en": "What is 20 divided by 4?",
+  "question": "20, 4න් බෙදූ විට කීයද?",
+  "options": [
+   "4",
+   "5",
+   "6",
+   "8"
+  ]
+ },
+ "92": {
+  "question_en": "Which fraction equals 1/2?",
+  "question": "1/2 ට සමාන භාගය කුමක්ද?",
+  "options": [
+   "1/2",
+   "2/3",
+   "3/4",
+   "1/4"
+  ]
+ },
+ "93": {
+  "question_en": "What is 10 to the power of 2?",
+  "question": "10 හි 2 වන බලය කීයද?",
+  "options": [
+   "100",
+   "10",
+   "20",
+   "1000"
+  ]
+ },
+ "94": {
+  "question_en": "What is the sum of the interior angles of a square?",
+  "question": "සමචතුරස්‍රයක අභ්‍යන්තර කෝණවල එකතුව අංශක කීයද?",
+  "options": [
+   "180",
+   "360",
+   "90",
+   "720"
+  ]
+ },
+ "95": {
+  "question_en": "Which operation gives the same result as 3x?  ",
+  "question": "3x හා සමාන ප්‍රතිඵලයක් ලබා දෙන ගණිත කර්මය කුමක්ද?",
+  "options": [
+   "x/3",
+   "x-3",
+   "x+3",
+   "3x"
+  ]
+ },
+ "96": {
+  "question_en": "What is 2 + 2 + 2 + 2?",
+  "question": "2 + 2 + 2 + 2 කීයද?",
+  "options": [
+   "6",
+   "7",
+   "8",
+   "9"
+  ]
+ },
+ "97": {
+  "question_en": "What is the LCM of 4 and 6?",
+  "question": "4 සහ 6 හි කුඩා පොදු ගුණාකාරය කීයද?",
+  "options": [
+   "12",
+   "24",
+   "18",
+   "8"
+  ]
+ },
+ "98": {
+  "question_en": "What is 9.5 multiplied by 2?",
+  "question": "9.5, 2න් ගුණ කළ විට කීයද?",
+  "options": [
+   "18",
+   "19",
+   "20",
+   "21"
+  ]
+ },
+ "99": {
+  "question_en": "What is the value of 5 choose 2?",
+  "question": "අයිතම 5කින් 2ක් තෝරාගත හැකි ආකාර ගණන (5C2) කීයද?",
+  "options": [
+   "10",
+   "20",
+   "5",
+   "2"
+  ]
+ },
+ "100": {
+  "question_en": "What comes next in the sequence: 2, 4, 8, 16, 32, ...?",
+  "question": "මෙම අනුක්‍රමයේ ඊළඟට එන්නේ කුමක්ද: 2, 4, 8, 16, 32, ...?",
+  "options": [
+   "32",
+   "48",
+   "64",
+   "128"
+  ]
+ },
+ "101": {
+  "question_en": "If a train travels at 60 km/h for 2 hours, how far does it go?",
+  "question": "දුම්රියක් පැයට කිලෝමීටර් 60ක වේගයෙන් පැය 2ක් ගමන් කරන්නේ නම්, එය කොපමණ දුරක් යයිද?",
+  "options": [
+   "කි.මී. 60",
+   "කි.මී. 120",
+   "කි.මී. 180",
+   "කි.මී. 240"
+  ]
+ },
+ "102": {
+  "question_en": "All roses are flowers. Some flowers fade. Therefore, some roses:",
+  "question": "සියලුම රෝස, මල් වේ. සමහර මල් මැලවේ. එබැවින් සමහර රෝස:",
+  "options": [
+   "මැලවේ",
+   "මැලවෙන්නේ නැත",
+   "සියල්ල මැලවේ",
+   "තීරණය කළ නොහැක"
+  ]
+ },
+ "103": {
+  "question_en": "A shirt costs $20 after a 20% discount. What was the original price?",
+  "question": "20%ක වට්ටමකින් පසු කමිසයක මිල $20 කි. මුල් මිල කීයද?",
+  "options": [
+   "$16",
+   "$24",
+   "$25",
+   "$30"
+  ]
+ },
+ "104": {
+  "question_en": "If it takes 5 minutes to boil an egg, how long to boil 3 eggs at once?",
+  "question": "බිත්තරයක් තැම්බීමට මිනිත්තු 5ක් ගත වේ නම්, බිත්තර 3ක් එකවර තැම්බීමට කොපමණ කාලයක් ගත වේද?",
+  "options": [
+   "මිනිත්තු 5",
+   "මිනිත්තු 15",
+   "මිනිත්තු 10",
+   "භාජනය අනුව වෙනස් වේ"
+  ]
+ },
+ "105": {
+  "question_en": "In a race, you pass the runner in 2nd place. What place are you now?",
+  "question": "ධාවන තරගයකදී ඔබ දෙවන ස්ථානයේ සිටින ධාවකයා පසු කරයි. දැන් ඔබ සිටින්නේ කීවෙනි ස්ථානයේද?",
+  "options": [
+   "1 වන",
+   "2 වන",
+   "3 වන",
+   "4 වන"
+  ]
+ },
+ "106": {
+  "question_en": "What is the missing number: 1, 3, 7, 15, 31, ...?",
+  "question": "මෙහි අඩුව ඇති සංඛ්‍යාව කුමක්ද: 1, 3, 7, 15, 31, ...?",
+  "options": [
+   "47",
+   "63",
+   "64",
+   "32"
+  ]
+ },
+ "107": {
+  "question_en": "If you have 3 apples and take away 2, how many do you have?",
+  "question": "ඔබ ළඟ ඇපල් 3ක් තිබී ඉන් 2ක් ඉවතට ගත්තොත්, ඔබ ළඟ ඇපල් කීයක් තිබේද?",
+  "options": [
+   "1",
+   "2",
+   "3",
+   "5"
+  ]
+ },
+ "108": {
+  "question_en": "A box contains 8 red and 5 blue marbles. What is the probability of red?",
+  "question": "පෙට්ටියක රතු බෝල 8ක් සහ නිල් බෝල 5ක් ඇත. රතු බෝලයක් ලැබීමේ සම්භාවිතාව කීයද?",
+  "options": [
+   "8/13",
+   "5/13",
+   "1/2",
+   "3/8"
+  ]
+ },
+ "109": {
+  "question_en": "If all Bloops are Razzies and some Razzies are Lazzies, what can you conclude?",
+  "question": "සියලුම Bloops, Razzies වන අතර සමහර Razzies, Lazzies වේ නම්, ඔබට නිගමනය කළ හැක්කේ කුමක්ද?",
+  "options": [
+   "සියලුම Bloops, Lazzies වේ",
+   "කිසිදු Bloop එකක් Lazzy නොවේ",
+   "තීරණය කළ නොහැක",
+   "සමහර Bloops, Lazzies වේ"
+  ]
+ },
+ "110": {
+  "question_en": "What is the next number: 1, 1, 2, 3, 5, 8, ...?",
+  "question": "ඊළඟ සංඛ්‍යාව කුමක්ද: 1, 1, 2, 3, 5, 8, ...?",
+  "options": [
+   "13",
+   "11",
+   "9",
+   "10"
+  ]
+ },
+ "111": {
+  "question_en": "If it takes 10 minutes to dry 1 shirt, how long for 5 shirts at the same time?",
+  "question": "කමිස 1ක් වියළීමට මිනිත්තු 10ක් ගත වේ නම්, කමිස 5ක් එකවර වියළීමට කොපමණ කාලයක් ගත වේද?",
+  "options": [
+   "මිනිත්තු 10",
+   "මිනිත්තු 50",
+   "මිනිත්තු 5",
+   "මිනිත්තු 30"
+  ]
+ },
+ "112": {
+  "question_en": "A train leaves at 9am and arrives at 11am. What is the travel time?",
+  "question": "දුම්රියක් පෙ.ව. 9ට පිටත් වී පෙ.ව. 11ට ළඟා වේ. ගමනට ගත වූ කාලය කොපමණද?",
+  "options": [
+   "පැය 1",
+   "පැය 2",
+   "පැය 3",
+   "පැය 2.5"
+  ]
+ },
+ "113": {
+  "question_en": "If x + 5 = 12, what is x?",
+  "question": "x + 5 = 12 නම්, x කීයද?",
+  "options": [
+   "5",
+   "7",
+   "8",
+   "6"
+  ]
+ },
+ "114": {
+  "question_en": "What is the minimum number of players on a basketball team on the court?",
+  "question": "පැසිපන්දු කණ්ඩායමක පිටියේ සිටින ක්‍රීඩකයින්ගේ අවම ගණන කීයද?",
+  "options": [
+   "3",
+   "4",
+   "5",
+   "6"
+  ]
+ },
+ "115": {
+  "question_en": "If all cats are mammals and some mammals are dogs, what can you conclude?",
+  "question": "සියලුම බළලුන් ක්ෂීරපායීන් වන අතර සමහර ක්ෂීරපායීන් බල්ලන් වේ නම්, ඔබට නිගමනය කළ හැක්කේ කුමක්ද?",
+  "options": [
+   "සියලුම බළලුන් බල්ලන් වේ",
+   "කිසිදු බළලෙක් බල්ලෙක් නොවේ",
+   "තීරණය කළ නොහැක",
+   "සමහර බළලුන් බල්ලන් වේ"
+  ]
+ },
+ "116": {
+  "question_en": "A palindrome reads the same forwards and backwards. Which word is a palindrome?",
+  "question": "පැලින්ඩ්‍රෝමයක් (palindrome) ඉදිරියට සහ පසුපසට එකම ලෙස කියවේ. පැලින්ඩ්‍රෝමයක් වන වචනය කුමක්ද?",
+  "options": [
+   "hello",
+   "level",
+   "world",
+   "test"
+  ]
+ },
+ "117": {
+  "question_en": "If you have a 50% chance of winning each game, what is your chance of winning 2 in a row?",
+  "question": "එක් එක් තරගය ජය ගැනීමට ඔබට 50%ක සම්භාවිතාවක් ඇත්නම්, තරග 2ක් පිට පිට ජය ගැනීමේ සම්භාවිතාව කීයද?",
+  "options": [
+   "50%",
+   "25%",
+   "75%",
+   "100%"
+  ]
+ },
+ "118": {
+  "question_en": "What is the next number: 2, 4, 8, 16, 32, ...?",
+  "question": "ඊළඟ සංඛ්‍යාව කුමක්ද: 2, 4, 8, 16, 32, ...?",
+  "options": [
+   "32",
+   "48",
+   "64",
+   "128"
+  ]
+ },
+ "119": {
+  "question_en": "If all roses are red flowers and some red flowers fade, what can you conclude?",
+  "question": "සියලුම රෝස රතු මල් වන අතර සමහර රතු මල් මැලවේ නම්, ඔබට නිගමනය කළ හැක්කේ කුමක්ද?",
+  "options": [
+   "සියලුම රෝස මැලවේ",
+   "කිසිදු රෝසයක් මැලවෙන්නේ නැත",
+   "තීරණය කළ නොහැක",
+   "සමහර රෝස මැලවේ"
+  ]
+ },
+ "120": {
+  "question_en": "What is the missing number: 2, 6, 12, 20, 30, ...?",
+  "question": "මෙහි අඩුව ඇති සංඛ්‍යාව කුමක්ද: 2, 6, 12, 20, 30, ...?",
+  "options": [
+   "36",
+   "40",
+   "42",
+   "44"
+  ]
+ },
+ "121": {
+  "question_en": "If a bicycle has 2 wheels and a tricycle has 3, how many wheels on 4 tricycles?",
+  "question": "බයිසිකලයකට රෝද 2ක් සහ ත්‍රිරෝද බයිසිකලයකට රෝද 3ක් ඇත්නම්, ත්‍රිරෝද බයිසිකල් 4ක රෝද කීයක් තිබේද?",
+  "options": [
+   "6",
+   "8",
+   "10",
+   "12"
+  ]
+ },
+ "122": {
+  "question_en": "What is the next letter: A, C, E, G, ...?",
+  "question": "ඊළඟ අකුර කුමක්ද: A, C, E, G, ...?",
+  "options": [
+   "I",
+   "H",
+   "J",
+   "K"
+  ]
+ },
+ "123": {
+  "question_en": "Which is the largest ocean on Earth?",
+  "question": "පෘථිවියේ විශාලතම සාගරය කුමක්ද?",
+  "options": [
+   "අත්ලාන්තික් සාගරය",
+   "ඉන්දියන් සාගරය",
+   "පැසිෆික් සාගරය",
+   "ආක්ටික් සාගරය"
+  ]
+ },
+ "124": {
+  "question_en": "What is the capital of France?",
+  "question": "ප්‍රංශයේ අගනුවර කුමක්ද?",
+  "options": [
+   "ලන්ඩන්",
+   "පැරිස්",
+   "බර්ලින්",
+   "මැඩ්‍රිඩ්"
+  ]
+ },
+ "125": {
+  "question_en": "Which country has the most people?",
+  "question": "වැඩිම ජනගහනයක් සිටින රට කුමක්ද?",
+  "options": [
+   "චීනය",
+   "ඉන්දියාව",
+   "ඇමරිකා එක්සත් ජනපදය",
+   "ඉන්දුනීසියාව"
+  ]
+ },
+ "126": {
+  "question_en": "What is the tallest mountain in the world?",
+  "question": "ලෝකයේ උසම කන්ද කුමක්ද?",
+  "options": [
+   "කිලිමන්ජාරෝ කන්ද",
+   "එවරස්ට් කන්ද",
+   "කොස්සියුස්කෝ කන්ද",
+   "ෆුජි කන්ද"
+  ]
+ },
+ "127": {
+  "question_en": "Which desert is the largest hot desert in the world?",
+  "question": "ලෝකයේ විශාලතම උණුසුම් කාන්තාරය කුමක්ද?",
+  "options": [
+   "සහරා",
+   "ගෝබි",
+   "කලහාරි",
+   "මොහාවේ"
+  ]
+ },
+ "128": {
+  "question_en": "What is the highest mountain in Poland?",
+  "question": "පෝලන්තයේ උසම කන්ද කුමක්ද?",
+  "options": [
+   "රිසි කන්ද",
+   "කාර්කොනොෂ් කන්ද",
+   "ගීවොන්ට් කන්ද",
+   "ස්නියෙෂ්කා කන්ද"
+  ]
+ },
+ "129": {
+  "question_en": "Which river runs through London?",
+  "question": "ලන්ඩන් නගරය හරහා ගලා යන ගංගාව කුමක්ද?",
+  "options": [
+   "තේම්ස්",
+   "සෙයින්",
+   "රයින්",
+   "නයිල්"
+  ]
+ },
+ "130": {
+  "question_en": "Which country is known as the Land of the Rising Sun?",
+  "question": "හිරු උදාවන දේශය ලෙස හඳුන්වන රට කුමක්ද?",
+  "options": [
+   "චීනය",
+   "ජපානය",
+   "කොරියාව",
+   "වියට්නාමය"
+  ]
+ },
+ "131": {
+  "question_en": "What is the smallest country in the world by area?",
+  "question": "භූමි ප්‍රමාණය අනුව ලෝකයේ කුඩාම රට කුමක්ද?",
+  "options": [
+   "මොනාකෝ",
+   "නාවුරු",
+   "වතිකානු නගරය",
+   "සැන් මැරිනෝ"
+  ]
+ },
+ "132": {
+  "question_en": "Which sea is the saltiest?",
+  "question": "ලවණතාව වැඩිම මුහුද කුමක්ද?",
+  "options": [
+   "මධ්‍යධරණී මුහුද",
+   "රතු මුහුද",
+   "මළ මුහුද",
+   "බෝල්ටික් මුහුද"
+  ]
+ },
+ "133": {
+  "question_en": "Which African country is the most populous?",
+  "question": "වැඩිම ජනගහනයක් සිටින අප්‍රිකානු රට කුමක්ද?",
+  "options": [
+   "ඊජිප්තුව",
+   "නයිජීරියාව",
+   "දකුණු අප්‍රිකාව",
+   "ඉතියෝපියාව"
+  ]
+ },
+ "134": {
+  "question_en": "What is the main island of Great Britain?",
+  "question": "මහා බ්‍රිතාන්‍යයේ ප්‍රධාන දූපත කුමක්ද?",
+  "options": [
+   "වේල්සය",
+   "ස්කොට්ලන්තය",
+   "එංගලන්තය",
+   "අයර්ලන්තය"
+  ]
+ },
+ "135": {
+  "question_en": "Which waterfall is the highest in the world?",
+  "question": "ලෝකයේ උසම දිය ඇල්ල කුමක්ද?",
+  "options": [
+   "නයගරා දිය ඇල්ල",
+   "ඒන්ජල් දිය ඇල්ල",
+   "වික්ටෝරියා දිය ඇල්ල",
+   "ඉගුවාසු දිය ඇල්ල"
+  ]
+ },
+ "136": {
+  "question_en": "What is the currency of Japan?",
+  "question": "ජපානයේ මුදල් ඒකකය කුමක්ද?",
+  "options": [
+   "යෙන්",
+   "වොන්",
+   "ඩොලර්",
+   "රුපියල්"
+  ]
+ },
+ "137": {
+  "question_en": "Which country borders the most countries?",
+  "question": "වැඩිම රටවල් ගණනක් සමඟ දේශසීමා ඇති රට කුමක්ද?",
+  "options": [
+   "චීනය",
+   "රුසියාව",
+   "තුර්කිය",
+   "ඊජිප්තුව"
+  ]
+ },
+ "138": {
+  "question_en": "What is the longest river in South America?",
+  "question": "දකුණු ඇමරිකාවේ දිගම ගංගාව කුමක්ද?",
+  "options": [
+   "ඇමසන්",
+   "නයිල්",
+   "යැංසි",
+   "ගංගා"
+  ]
+ },
+ "139": {
+  "question_en": "Which mountain range runs through Europe?",
+  "question": "යුරෝපය හරහා විහිදෙන කඳු වැටිය කුමක්ද?",
+  "options": [
+   "ඇන්ඩීස්",
+   "ඇල්ප්ස්",
+   "හිමාලය",
+   "රොකී"
+  ]
+ },
+ "140": {
+  "question_en": "What is the name of the strait between Spain and Morocco?",
+  "question": "ස්පාඤ්ඤය සහ මොරොක්කෝව අතර පිහිටි සමුද්‍ර සන්ධියේ නම කුමක්ද?",
+  "options": [
+   "ජිබ්‍රෝල්ටා සමුද්‍ර සන්ධිය",
+   "බොස්පරස් සමුද්‍ර සන්ධිය",
+   "හෝමුස් සමුද්‍ර සන්ධිය",
+   "මලක්කා සමුද්‍ර සන්ධිය"
+  ]
+ },
+ "141": {
+  "question_en": "Which country has the flag of a crescent?",
+  "question": "අඩ සඳක් සහිත ජාතික කොඩිය ඇති රට කුමක්ද?",
+  "options": [
+   "ඊජිප්තුව",
+   "තුර්කිය",
+   "ඉන්දුනීසියාව",
+   "පාකිස්තානය"
+  ]
+ },
+ "142": {
+  "question_en": "What is the capital of Australia?",
+  "question": "ඕස්ට්‍රේලියාවේ අගනුවර කුමක්ද?",
+  "options": [
+   "සිඩ්නි",
+   "මෙල්බර්න්",
+   "කැන්බරා",
+   "බ්‍රිස්බේන්"
+  ]
+ },
+ "143": {
+  "question_en": "Which country is known for the kangaroo?",
+  "question": "කැන්ගරුවන් නිසා ප්‍රසිද්ධ රට කුමක්ද?",
+  "options": [
+   "නවසීලන්තය",
+   "ඕස්ට්‍රේලියාව",
+   "දකුණු අප්‍රිකාව",
+   "බ්‍රසීලය"
+  ]
+ },
+ "144": {
+  "question_en": "What is the deepest lake in the world?",
+  "question": "ලෝකයේ ගැඹුරුම විල කුමක්ද?",
+  "options": [
+   "බයිකල් විල",
+   "වික්ටෝරියා විල",
+   "සුපීරියර් විල",
+   "මිචිගන් විල"
+  ]
+ },
+ "145": {
+  "question_en": "What is the area of a circle with radius 1?",
+  "question": "අරය 1ක් වන වෘත්තයක වර්ගඵලය කීයද?",
+  "options": [
+   "π",
+   "2π",
+   "πr²",
+   "2πr"
+  ]
+ },
+ "146": {
+  "question_en": "What is 18 divided by 3?",
+  "question": "18, 3න් බෙදූ විට කීයද?",
+  "options": [
+   "5",
+   "6",
+   "7",
+   "3"
+  ]
+ },
+ "147": {
+  "question_en": "What is the square of 9?",
+  "question": "9 හි වර්ගය කීයද?",
+  "options": [
+   "72",
+   "81",
+   "90",
+   "99"
+  ]
+ },
+ "148": {
+  "question_en": "What is the probability of heads on a fair coin flip?",
+  "question": "සාධාරණ කාසියක් උඩ දැමූ විට සිරස (heads) වැටීමේ සම්භාවිතාව කීයද?",
+  "options": [
+   "1/3",
+   "1/2",
+   "2/3",
+   "1"
+  ]
+ },
+ "149": {
+  "question_en": "If a bicycle has 2 wheels, how many wheels on 3 bicycles?",
+  "question": "බයිසිකලයකට රෝද 2ක් ඇත්නම්, බයිසිකල් 3ක රෝද කීයක් තිබේද?",
+  "options": [
+   "3",
+   "4",
+   "5",
+   "6"
+  ]
+ },
+ "150": {
+  "question_en": "Which country has the most islands?",
+  "question": "වැඩිම දූපත් ගණනක් ඇති රට කුමක්ද?",
+  "options": [
+   "ස්වීඩනය",
+   "පිලිපීනය",
+   "ඉන්දුනීසියාව",
+   "කැනඩාව"
+  ]
+ },
+ "151": {
+  "question_en": "Hard Logic Puzzle 1",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 1",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "152": {
+  "question_en": "Hard Logic Puzzle 2",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 2",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "153": {
+  "question_en": "Hard Logic Puzzle 3",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 3",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "154": {
+  "question_en": "Hard Logic Puzzle 4",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 4",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "155": {
+  "question_en": "Hard Logic Puzzle 5",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 5",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "156": {
+  "question_en": "Hard Logic Puzzle 6",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 6",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "157": {
+  "question_en": "Hard Logic Puzzle 7",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 7",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "158": {
+  "question_en": "Hard Logic Puzzle 8",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 8",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "159": {
+  "question_en": "Hard Logic Puzzle 9",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 9",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "160": {
+  "question_en": "Hard Logic Puzzle 10",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 10",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "161": {
+  "question_en": "Hard Logic Puzzle 11",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 11",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "162": {
+  "question_en": "Hard Logic Puzzle 12",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 12",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "163": {
+  "question_en": "Hard Logic Puzzle 13",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 13",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "164": {
+  "question_en": "Hard Logic Puzzle 14",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 14",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "165": {
+  "question_en": "Hard Logic Puzzle 15",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 15",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "166": {
+  "question_en": "Hard Logic Puzzle 16",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 16",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "167": {
+  "question_en": "Hard Logic Puzzle 17",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 17",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "168": {
+  "question_en": "Hard Logic Puzzle 18",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 18",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "169": {
+  "question_en": "Hard Logic Puzzle 19",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 19",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "170": {
+  "question_en": "Hard Logic Puzzle 20",
+  "question": "දුෂ්කර තර්ක ප්‍රහේලිකාව 20",
+  "options": [
+   "විකල්පය 0",
+   "විකල්පය 1",
+   "විකල්පය 2",
+   "විකල්පය 3"
+  ]
+ },
+ "171": {
+  "question_en": "Genius Question 1",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 1",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "172": {
+  "question_en": "Genius Question 2",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 2",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "173": {
+  "question_en": "Genius Question 3",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 3",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "174": {
+  "question_en": "Genius Question 4",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 4",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "175": {
+  "question_en": "Genius Question 5",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 5",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "176": {
+  "question_en": "Genius Question 6",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 6",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "177": {
+  "question_en": "Genius Question 7",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 7",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "178": {
+  "question_en": "Genius Question 8",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 8",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "179": {
+  "question_en": "Genius Question 9",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 9",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "180": {
+  "question_en": "Genius Question 10",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 10",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "181": {
+  "question_en": "Genius Question 11",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 11",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "182": {
+  "question_en": "Genius Question 12",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 12",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "183": {
+  "question_en": "Genius Question 13",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 13",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "184": {
+  "question_en": "Genius Question 14",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 14",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "185": {
+  "question_en": "Genius Question 15",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 15",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "186": {
+  "question_en": "Genius Question 16",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 16",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "187": {
+  "question_en": "Genius Question 17",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 17",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "188": {
+  "question_en": "Genius Question 18",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 18",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "189": {
+  "question_en": "Genius Question 19",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 19",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ },
+ "190": {
+  "question_en": "Genius Question 20",
+  "question": "ප්‍රතිභා ප්‍රශ්නය 20",
+  "options": [
+   "තේරීම 0",
+   "තේරීම 1",
+   "තේරීම 2",
+   "තේරීම 3"
+  ]
+ }
+}
