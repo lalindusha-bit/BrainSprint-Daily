@@ -107,6 +107,12 @@
     }
     .q-text { font-size: 1.08rem; font-weight: 700; line-height: 1.4; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .options { display: flex; flex-direction: column; gap: 9px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .quiz-blurred { filter: blur(12px); pointer-events: none; }
+    .watermark {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      font-size: 3rem; font-weight: 900; color: rgba(255,255,255,0.06); transform: rotate(-25deg);
+      pointer-events: none; z-index: 45; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
     .opt-btn {
       width: 100%; text-align: left; padding: 13px 14px; border-radius: 12px;
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
@@ -199,7 +205,8 @@
     </section>
 
     <!-- ACTIVE QUIZ SCREEN -->
-    <section class="card hidden" id="screen-quiz">
+    <section class="card hidden" id="screen-quiz" style="position: relative;">
+      <div class="watermark hidden" id="quiz-watermark"></div>
       <div class="quiz-head">
         <span class="subtext" id="q-counter">Question 1 / 5</span>
         <div class="timer" id="quiz-timer">60s</div>
@@ -437,6 +444,8 @@
       document.getElementById("nav-tabs").classList.add("hidden");
       document.getElementById("screen-home").classList.add("hidden");
       document.getElementById("screen-quiz").classList.remove("hidden");
+      document.getElementById("quiz-watermark").textContent = "@" + state.user.username;
+      document.getElementById("quiz-watermark").classList.remove("hidden");
       renderQuestion();
       startTimer();
     }
@@ -664,11 +673,16 @@
       }
     }
 
+    const quizEl = document.getElementById("screen-quiz");
+    function applyLeave() { if (quizEl) quizEl.classList.add("quiz-blurred"); }
+    function applyReturn() { if (quizEl) quizEl.classList.remove("quiz-blurred"); }
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden && state.quizActive) {
-        showToast("Stay on the quiz!");
-      }
+      if (!state.quizActive) return;
+      if (document.hidden) { applyLeave(); showToast("Stay on the quiz!"); }
+      else applyReturn();
     });
+    window.addEventListener("blur", () => { if (state.quizActive) applyLeave(); });
+    window.addEventListener("focus", () => { if (state.quizActive) applyReturn(); });
 
     loadMonetizationConfig();
     loadDailyQuiz();
