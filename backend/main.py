@@ -2152,6 +2152,15 @@ def get_leaderboard(session: Session = Depends(get_session)):
         .order_by(User.total_score.desc(), User.best_streak.desc())
         .limit(10)
     ).all()
+    seen = set()
+    clean_users = []
+    for u in top_users:
+        uname = (u.username or "").lower().strip()
+        if uname == "dev_player" or uname in seen:
+            continue
+        seen.add(uname)
+        clean_users.append(u)
+    top_users = clean_users
     return {
         "leaderboard": [
             {
