@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from sqlmodel import Field, Session, SQLModel, create_engine, select
+from sqlmodel import Field, Session, SQLModel, create_engine, select, text
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
@@ -40,6 +40,7 @@ class User(SQLModel, table=True):
     hints_left: int = 1
     streak_freezes: int = 0
     brain_iq: int = 100
+    language: str = Field(default="")
     created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
 
 
@@ -95,6 +96,13 @@ class ReferralRequest(BaseModel):
     init_data: Optional[str] = None
     referrer_id: str
     referred_id: Optional[str] = None
+
+
+class UserLanguageRequest(BaseModel):
+    init_data: Optional[str] = None
+    telegram_id: Optional[str] = None
+    username: Optional[str] = None
+    language: str
 
 
 SEED_QUESTIONS = [
@@ -1490,7 +1498,13 @@ def get_session():
 
 def init_db():
     SQLModel.metadata.create_all(engine)
+    # Migration: add language column if missing
     with Session(engine) as session:
+        try:
+            session.exec(text("ALTER TABLE user ADD COLUMN language TEXT DEFAULT ''"))
+            session.commit()
+        except Exception:
+            session.rollback()
         existing_count = len(session.exec(select(QuizQuestion)).all())
         if existing_count == 0:
             for item in SEED_QUESTIONS:
@@ -1684,6 +1698,7 @@ def serialize_user(user: User) -> dict:
         "streak_freezes": user.streak_freezes,
         "brain_iq": iq,
         "iq_title": title,
+        "language": user.language,
     }
 
 
@@ -1722,6 +1737,14 @@ def health(session: Session = Depends(get_session)):
         "questions_seeded": q_count,
         "dev_mode": os.getenv("DEV_MODE", "1") == "1",
     }
+
+@app.get("/api/geo")
+def get_geo(x_telegram_init_data: Optional[str] = Header(default=None)):
+    raw_init = x_telegram_init_data or ""
+    tg_user = verify_telegram_init_data(raw_init)
+    user = get_or_create_user(session, tg_user)
+    country = os.getenv("CF-IPCountry", "GLOBAL")  # Cloudflare IP country header
+    return {"country": country}
 
 
 @app.get("/api/daily-quiz")
@@ -1763,8 +1786,10 @@ def get_daily_quiz(
         "questions": [
             {
                 "id": q.id,
+                "question_en": q.question,
                 "question": q.question,
                 "category": q.category,
+                "options_en": json.loads(q.options_json),
                 "options": json.loads(q.options_json),
             }
             for q in questions
@@ -1853,6 +1878,21 @@ def submit_quiz(
         "freeze_used": freeze_used,
         "user": serialize_user(user),
     }
+
+
+@app.post("/api/user/language")
+def save_user_language(
+    payload: UserLanguageRequest,
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id, payload.username)
+    user = get_or_create_user(session, tg_user)
+    user.language = payload.language or ""
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return {"status": "ok", "user": serialize_user(user)}
 
 
 @app.get("/api/leaderboard")

@@ -145,6 +145,7 @@
         <div class="pill" id="pill-streak">🔥 0</div>
         <div class="pill" id="pill-coins">🪙 0</div>
         <div class="pill" id="pill-hints">💡 1</div>
+        <button class="pill" onclick="toggleLangModal()" title="Change language">🌐</button>
       </div>
     </div>
 
@@ -213,6 +214,7 @@
       </div>
       <div class="progress-wrap"><div class="progress-bar" id="quiz-progress"></div></div>
       <span class="cat-tag" id="q-category">Science</span>
+      <button class="pill btn-secondary" style="margin-left:8px; font-size:0.75rem" onclick="toggleQuestionLang()">🌐 EN / Local</button>
       <div class="q-text" id="q-text">Loading question...</div>
       <div class="options" id="q-options"></div>
       <div class="btn-row">
@@ -257,15 +259,50 @@
     </div>
   </div>
 
+  <!-- LANGUAGE PICKER MODAL -->
+  <div class="modal-backdrop hidden" id="lang-modal">
+    <div class="modal">
+      <h3 style="margin-bottom:8px">🌐 Choose Your Language</h3>
+      <div class="subtext" id="lang-modal-subtext">Select your preferred language for the quiz</div>
+      <div id="lang-buttons" style="display:grid;gap:8px;margin-top:12px"></div>
+      <div class="subtext" style="margin-top:12px;text-align:center;color:var(--muted);font-size:0.75rem">
+        You can change this anytime from the header 🌐 button
+      </div>
+    </div>
+  </div>
+
   <div class="toast hidden" id="toast"></div>
 
   <script>
     const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
     if (tg) { tg.ready(); tg.expand(); }
 
+    const COUNTRY_LANGUAGES = {
+      IN: ["en", "hi", "ta", "te", "bn"],
+      LK: ["si", "ta", "en"],
+      GLOBAL: ["en", "es", "ru", "ar", "fr", "pt", "id", "hi", "si", "ta"],
+    };
+
+    const LANGUAGE_NAMES = {
+      en: "English",
+      hi: "हिन्दी",
+      ta: "தமிழ்",
+      te: "తెలుగు",
+      bn: "বাংলা",
+      si: "සිංහල",
+      es: "Español",
+      ru: "Русский",
+      ar: "العربية",
+      fr: "Français",
+      pt: "Português",
+      id: "Bahasa Indonesia",
+    };
+
+    const EN_LANG = "en";
+
     let state = {
       initData: tg ? tg.initData : "",
-      user: { telegram_id: "dev_user_1", username: "dev_player", streak: 0, best_streak: 0, total_score: 0, coins: 0, hints_left: 1, streak_freezes: 0 },
+      user: { telegram_id: "dev_user_1", username: "dev_player", streak: 0, best_streak: 0, total_score: 0, coins: 0, hints_left: 1, streak_freezes: 0, language: "" },
       monetization: { adsgram_block_id: "", monetag_zone_id: "", stars_enabled: false },
       questions: [],
       alreadyPlayed: false,
@@ -275,13 +312,90 @@
       timerId: null,
       lastResult: null,
       quizActive: false,
+      showLocal: true,
     };
+      // Get country code
+      const geoResp = await fetch('/api/geo');
+      const geoData = await geoResp.json();
+      const country = geoData.country || 'GLOBAL';
+      
+      // Get language list for country
+      const langList = COUNTRY_LANGUAGES[country] || COUNTRY_LANGUAGES['GLOBAL'];
+      
+      // Show modal if no language saved
+      if (!state.user.language || state.user.language === '') {
+        const modal = document.getElementById('lang-modal');
+        modal.classList.remove('hidden');
+        showLangModal(langList);
+      }
+    }
+
+    function showLangModal(langList) {
+      const langButtons = document.getElementById('lang-buttons');
+      langButtons.innerHTML = '';
+      
+      // Add language buttons
+      Object.keys(langList).forEach(code => {
+        const btn = document.createElement('button');
+        btn.className = 'lang-option';
+        btn.textContent = LANGUAGE_NAMES[code] || code;
+        btn.onclick = () => chooseLanguage(code);
+        langButtons.appendChild(btn);
+      });
+      
+      // Add English button (if not already there)
+      const enExists = langButtons.querySelector('[data-lang="en"]');
+      if (!enExists) {
+        const enBtn = document.createElement('button');
+        enBtn.className = 'lang-option';
+        enBtn.textContent = LANGUAGE_NAMES.en;
+        enBtn.onclick = () => chooseLanguage('en');
+        langButtons.appendChild(enBtn);
+      }
+    }
+
+    function chooseLanguage(code) {
+      // Save language preference
+      const payload = {
+        init_data: state.initData,
+        telegram_id: state.user.telegram_id,
+        username: state.user.username,
+        language: code
+      };
+      
+      const res = await fetch('/api/user/language', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        state.user.language = code;
+        state.language = code;
+        localStorage.setItem('user_language', code);
+        showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
+        toggleLangModal();
+      } else {
+        showToast('Failed to set language');
+      }
+    }
+
+    function closeLanguageModal() {
+      const modal = document.getElementById('lang-modal');
+      modal.classList.add('hidden');
+    }
 
     function showToast(msg) {
-      const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("hidden");
       setTimeout(() => el.classList.add("hidden"), 2600);
+    }
+
+    function toggleQuestionLang() {
+      state.showLocal = !state.showLocal;
+      renderQuestion();
+      showToast(`Showing ${state.showLocal ? 'Local' : 'English' } questions`);
     }
 
     function apiHeaders() {
@@ -471,12 +585,19 @@
       document.getElementById("q-counter").textContent = `Question ${state.currentIdx + 1} / ${state.questions.length}`;
       document.getElementById("quiz-progress").style.width = `${((state.currentIdx + 1) / state.questions.length) * 100}%`;
       document.getElementById("q-category").textContent = q.category;
-      document.getElementById("q-text").textContent = q.question;
       document.getElementById("btn-next").textContent = state.currentIdx === state.questions.length - 1 ? "Finish & Submit ✓" : "Next →";
 
       const optsEl = document.getElementById("q-options");
       optsEl.innerHTML = "";
-      q.options.forEach((opt, idx) => {
+      // Show translated/local fields when showLocal is true, otherwise International English
+      const showLocal = state.showLocal;
+      const enOptions = JSON.parse(q.options_json);
+      const localOptions = q.options;
+      const qText = showLocal ? q.question : (q.question_en || q.question);
+      document.getElementById("q-text").textContent = qText;
+      const optsArray = showLocal ? localOptions : enOptions;
+
+      optsArray.forEach((opt, idx) => {
         const btn = document.createElement("button");
         btn.className = "opt-btn" + (state.answers[q.id] === idx ? " selected" : "");
         btn.id = `opt-${idx}`;
@@ -683,6 +804,11 @@
     });
     window.addEventListener("blur", () => { if (state.quizActive) applyLeave(); });
     window.addEventListener("focus", () => { if (state.quizActive) applyReturn(); });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      // First-time language picker
+      initLanguagePicker();
+    });
 
     loadMonetizationConfig();
     loadDailyQuiz();

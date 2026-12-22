@@ -1,5 +1,6 @@
-__pycache__/
-*.pyc
-*.db
-*.db.bak
-.env
+# Ignore build artifacts
+dist/
+build/
+*.log
+*.tmp
+*.bak

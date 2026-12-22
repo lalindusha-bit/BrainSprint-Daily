@@ -1,0 +1,8 @@
+f = open(r"D:\Projects\BrainSprint-Daily\backend\main.py", encoding="utf-8", errors="ignore")
+c = f.read()
+f.close()
+print("difficulty found at:", c.find("difficulty"))
+print("easy count:", c.count('"difficulty": "easy"'))
+print("medium count:", c.count('"difficulty": "medium"'))
+print("hard count:", c.count('"difficulty": "hard"'))
+print("genius count:", c.count('"difficulty": "genius"'))
