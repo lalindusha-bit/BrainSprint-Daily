@@ -1459,18 +1459,27 @@ def create_stars_invoice(
     tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
     user = get_or_create_user(session, tg_user)
 
-    catalog = {
+    TEST_STARS_MODE = os.getenv("STARS_TEST_MODE", "0") == "1"
+    DEFAULT_STARS = {
+        "streak_freeze": 25,
+        "hint_pack_5": 50,
+    }
+    catalog = {}
+    for item, base_spec in {
         "streak_freeze": {
             "title": "Streak Freeze",
             "description": "Protect your BrainSprint Daily streak for 1 missed day.",
-            "stars": 25,
         },
         "hint_pack_5": {
             "title": "5 Hints Pack",
             "description": "Add +5 hints to eliminate wrong answers in BrainSprint Daily.",
-            "stars": 50,
         },
-    }
+    }.items():
+        catalog[item] = {
+            "title": base_spec["title"],
+            "description": base_spec["description"],
+            "stars": 1 if TEST_STARS_MODE else DEFAULT_STARS[item],
+        }
     if payload.item not in catalog:
         raise HTTPException(status_code=400, detail="Unknown Stars item")
 
@@ -1800,4 +1809,33 @@ def set_telegram_webhook(
         "status": "ok" if resp_data.get("ok") else "error",
         "webhook_url": target_url,
         "telegram_response": resp_data,
+    }
+
+
+@app.post("/api/admin/test-grant-coins")
+def test_grant_coins(
+    x_admin_secret: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    admin_secret = os.getenv("ADMIN_SECRET", "").strip()
+    if admin_secret and x_admin_secret != admin_secret:
+        raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Secret")
+
+    # Find the target user by username
+    target_username = "lalindu_shalika"
+    user = session.exec(select(User).where(User.username == target_username)).first()
+    if not user:
+        raise HTTPException(status_code=404, detail=f"User '{target_username}' not found")
+
+    GRANT_AMOUNT = 100
+    user.coins += GRANT_AMOUNT
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+
+    return {
+        "status": "ok",
+        "username": user.username,
+        "coins_granted": GRANT_AMOUNT,
+        "new_total_coins": user.coins,
     }
