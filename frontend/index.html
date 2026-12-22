@@ -314,70 +314,87 @@
       quizActive: false,
       showLocal: true,
     };
-      // Get country code
-      const geoResp = await fetch('/api/geo');
-      const geoData = await geoResp.json();
-      const country = geoData.country || 'GLOBAL';
-      
-      // Get language list for country
-      const langList = COUNTRY_LANGUAGES[country] || COUNTRY_LANGUAGES['GLOBAL'];
-      
-      // Show modal if no language saved
-      if (!state.user.language || state.user.language === '') {
+
+    async function initLanguagePicker() {
+      // Check localStorage first
+      const savedLang = localStorage.getItem('user_language');
+      if (savedLang) {
+        state.user.language = savedLang;
+        state.language = savedLang;
+        return;
+      }
+      try {
+        const geoResp = await fetch('/api/geo');
+        const geoData = await geoResp.json();
+        const country = geoData.country || 'GLOBAL';
+        const langCodes = COUNTRY_LANGUAGES[country] || COUNTRY_LANGUAGES['GLOBAL'];
         const modal = document.getElementById('lang-modal');
         modal.classList.remove('hidden');
-        showLangModal(langList);
+        showLangModal(langCodes);
+      } catch (e) {
+        const modal = document.getElementById('lang-modal');
+        modal.classList.remove('hidden');
+        showLangModal(COUNTRY_LANGUAGES['GLOBAL']);
       }
     }
 
-    function showLangModal(langList) {
+    function showLangModal(langCodes) {
       const langButtons = document.getElementById('lang-buttons');
       langButtons.innerHTML = '';
       
-      // Add language buttons
-      Object.keys(langList).forEach(code => {
+      langCodes.forEach(code => {
         const btn = document.createElement('button');
-        btn.className = 'lang-option';
+        btn.className = 'btn btn-secondary';
         btn.textContent = LANGUAGE_NAMES[code] || code;
         btn.onclick = () => chooseLanguage(code);
         langButtons.appendChild(btn);
       });
       
-      // Add English button (if not already there)
-      const enExists = langButtons.querySelector('[data-lang="en"]');
-      if (!enExists) {
-        const enBtn = document.createElement('button');
-        enBtn.className = 'lang-option';
-        enBtn.textContent = LANGUAGE_NAMES.en;
-        enBtn.onclick = () => chooseLanguage('en');
-        langButtons.appendChild(enBtn);
+      // Add a "More languages" or English option if not included
+      if (!langCodes.includes('en')) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-secondary';
+        btn.textContent = LANGUAGE_NAMES['en'];
+        btn.onclick = () => chooseLanguage('en');
+        langButtons.appendChild(btn);
       }
     }
 
-    function chooseLanguage(code) {
-      // Save language preference
+    async function chooseLanguage(code) {
       const payload = {
         init_data: state.initData,
         telegram_id: state.user.telegram_id,
         username: state.user.username,
         language: code
       };
-      
-      const res = await fetch('/api/user/language', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      
-      if (res.ok) {
-        const data = await res.json();
-        state.user.language = code;
-        state.language = code;
-        localStorage.setItem('user_language', code);
-        showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
-        toggleLangModal();
-      } else {
+      try {
+        const res = await fetch('/api/user/language', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          state.user.language = code;
+          state.language = code;
+          localStorage.setItem('user_language', code);
+          showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
+          closeLanguageModal();
+        } else {
+          showToast('Failed to set language');
+        }
+      } catch (e) {
         showToast('Failed to set language');
+      }
+    }
+
+    function toggleLangModal() {
+      const modal = document.getElementById('lang-modal');
+      const isHidden = modal.classList.contains('hidden');
+      if (isHidden) {
+        showLangModal(COUNTRY_LANGUAGES['GLOBAL']);
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
       }
     }
 
@@ -387,6 +404,7 @@
     }
 
     function showToast(msg) {
+      const el = document.getElementById("toast");
       el.textContent = msg;
       el.classList.remove("hidden");
       setTimeout(() => el.classList.add("hidden"), 2600);
