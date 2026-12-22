@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlmodel import Field, Session, SQLModel, create_engine, select, text
+import time
 from deep_translator import GoogleTranslator
 
 BASE_DIR = Path(__file__).resolve().parent
