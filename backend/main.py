@@ -1734,6 +1734,22 @@ def serialize_user(user: User) -> dict:
 
 
 
+
+
+app = FastAPI(title="BrainSprint Daily API", version="1.0.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
+
+
 @app.post("/api/admin/reset-today")
 async def admin_reset_today(username: str = "lalindu_shalika", secret: str = "brainsprint2026"):
     if secret != "brainsprint2026":
@@ -1761,20 +1777,6 @@ async def admin_reset_today(username: str = "lalindu_shalika", secret: str = "br
             
         db.commit()
         return {"status": "success", "message": f"Reset today's sprint for {username}", "reset_items": reset_count}
-
-
-app = FastAPI(title="BrainSprint Daily API", version="1.0.0")
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-if FRONTEND_DIR.exists():
-    app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
 
 @app.on_event("startup")
