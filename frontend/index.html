@@ -105,8 +105,8 @@
       color: #111827;
       box-shadow: 0 0 12px rgba(251, 191, 36, 0.4);
     }
-    .q-text { font-size: 1.08rem; font-weight: 700; line-height: 1.4; }
-    .options { display: flex; flex-direction: column; gap: 9px; }
+    .q-text { font-size: 1.08rem; font-weight: 700; line-height: 1.4; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .options { display: flex; flex-direction: column; gap: 9px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .opt-btn {
       width: 100%; text-align: left; padding: 13px 14px; border-radius: 12px;
       background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
@@ -267,6 +267,7 @@
       secondsLeft: 60,
       timerId: null,
       lastResult: null,
+      quizActive: false,
     };
 
     function showToast(msg) {
@@ -432,6 +433,7 @@
       state.currentIdx = 0;
       state.answers = {};
       state.secondsLeft = 60;
+      state.quizActive = true;
       document.getElementById("nav-tabs").classList.add("hidden");
       document.getElementById("screen-home").classList.add("hidden");
       document.getElementById("screen-quiz").classList.remove("hidden");
@@ -517,6 +519,7 @@
 
     async function submitQuiz() {
       clearInterval(state.timerId);
+      state.quizActive = false;
       const timeTaken = Math.max(1, Math.min(60, 60 - state.secondsLeft));
       try {
         const res = await fetch("/api/submit-quiz", {
@@ -547,6 +550,7 @@
     }
 
     function backHome() {
+      state.quizActive = false;
       document.getElementById("screen-result").classList.add("hidden");
       document.getElementById("screen-quiz").classList.add("hidden");
       document.getElementById("nav-tabs").classList.remove("hidden");
@@ -659,6 +663,12 @@
         showToast(e.message);
       }
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && state.quizActive) {
+        showToast("Stay on the quiz!");
+      }
+    });
 
     loadMonetizationConfig();
     loadDailyQuiz();
