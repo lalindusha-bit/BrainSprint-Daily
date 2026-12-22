@@ -215,6 +215,7 @@
       <div class="progress-wrap"><div class="progress-bar" id="quiz-progress"></div></div>
       <span class="cat-tag" id="q-category">Science</span>
       <button class="pill btn-secondary" style="margin-left:8px; font-size:0.75rem" onclick="toggleQuestionLang()">🌐 EN / Local</button>
+      <div id="q-debug" style="font-size:0.68rem;line-height:1.2;opacity:0.75;margin:6px 0 2px;word-break:break-all"></div>
       <div class="q-text" id="q-text">Loading question...</div>
       <div class="options" id="q-options"></div>
       <div class="btn-row">
@@ -606,6 +607,7 @@
       try {
         const lang = localStorage.getItem('user_language') || state.language || state.user?.language || 'si';
         state.language = lang;
+        state.quizLangSent = lang;
         state.showEnglish = (lang === 'en');
         state.showLocal = !state.showEnglish;
         const res = await fetch("/api/daily-quiz?lang=" + encodeURIComponent(lang), { headers: apiHeaders() });
@@ -722,6 +724,11 @@
         const qText = showEnglish
           ? (q.question_en || q.question || q.text || q.prompt || "No question text")
           : (q.question || q.text || q.prompt || q.question_en || "No question text");
+        const currentLang = state.quizLangSent || state.language || "";
+        const debugEl = document.getElementById("q-debug");
+        if (debugEl) {
+          debugEl.textContent = `[${currentLang} | ${q.debug_lang || ""} | ${q.debug_trans_status || ""}]`;
+        }
         document.getElementById("q-text").textContent = qText;
 
         optsArray.forEach((opt, idx) => {

@@ -1733,8 +1733,11 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
         "correct_index": q.correct_index,
         "category": q.category,
         "difficulty": q.difficulty,
+        "debug_lang": (lang or ""),
+        "debug_trans_status": "ok",
     }
     code = (lang or "si").strip().lower() or "si"
+    payload["debug_lang"] = code
     if code in ("en", "english"):
         return payload
 
@@ -1743,9 +1746,9 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
     if isinstance(cached, dict) and cached.get("question") and cached.get("options"):
         payload["question"] = cached["question"]
         payload["options"] = cached["options"]
+        payload["debug_trans_status"] = "cache_hit"
         return payload
 
-    row = None
     try:
         SQLModel.metadata.create_all(engine)
         with Session(engine) as session:
@@ -1762,15 +1765,17 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
                     saved_opts = en_options
                 payload["question"] = row.question
                 payload["options"] = saved_opts
+                payload["debug_trans_status"] = "cache_hit"
                 return payload
-    except Exception:
-        row = None
+    except Exception as e:
+        payload["debug_trans_status"] = f"error: {e}"
 
     try:
         translator = GoogleTranslator(source="en", target=code)
         texts = [q.question] + [str(opt) for opt in en_options]
         translated = translator.translate_batch(texts)
         if not translated or not translated[0]:
+            payload["debug_trans_status"] = "error: empty translation"
             return payload
         t_question = translated[0]
         t_options = translated[1:] if len(translated) > 1 else en_options
@@ -1778,7 +1783,9 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
             t_options = en_options
         payload["question"] = t_question
         payload["options"] = t_options
-    except Exception:
+        payload["debug_trans_status"] = "ok"
+    except Exception as e:
+        payload["debug_trans_status"] = f"error: {e}"
         return payload
 
     try:
@@ -1792,8 +1799,9 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
                 )
             )
             session.commit()
-    except Exception:
-        pass
+    except Exception as e:
+        if payload.get("debug_trans_status") == "ok":
+            payload["debug_trans_status"] = f"error: {e}"
     return payload
 
 
@@ -1956,6 +1964,26 @@ def get_daily_quiz(
     ).first()
 
     questions = get_daily_questions(session, today, user.brain_iq)
+    translated = []
+    for q in questions:
+        try:
+            item = get_translated_question(q, chosen_lang)
+        except Exception as e:
+            item = {
+                "id": q.id,
+                "question": q.question,
+                "options": [],
+                "question_en": q.question,
+                "options_en": [],
+                "correct_index": q.correct_index,
+                "category": q.category,
+                "difficulty": q.difficulty,
+                "debug_lang": chosen_lang,
+                "debug_trans_status": f"error: {e}",
+            }
+        item["debug_lang"] = item.get("debug_lang") or chosen_lang
+        item["debug_trans_status"] = item.get("debug_trans_status") or "ok"
+        translated.append(item)
     return {
         "date": today_str,
         "time_limit_sec": 60,
@@ -1970,7 +1998,7 @@ def get_daily_quiz(
             else None
         ),
         "user": serialize_user(user),
-        "questions": [get_translated_question(q, chosen_lang) for q in questions],
+        "questions": translated,
     }
 
 
