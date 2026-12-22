@@ -1733,6 +1733,36 @@ def serialize_user(user: User) -> dict:
     }
 
 
+
+@app.post("/api/admin/reset-today")
+async def admin_reset_today(username: str = "lalindu_shalika", secret: str = "brainsprint2026"):
+    if secret != "brainsprint2026":
+        raise HTTPException(status_code=403, detail="Invalid secret")
+    
+    with Session(engine) as db:
+        user = db.exec(select(User).where(User.username == username)).first()
+        if not user:
+            user = db.exec(select(User).where(User.telegram_id == username)).first()
+        if not user:
+            return {"error": "User not found"}
+        
+        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        
+        reset_count = 0
+        if user.last_played_date == today_str:
+            user.last_played_date = None
+            db.add(user)
+            reset_count += 1
+            
+        attempts = db.exec(select(DailyAttempt).where(DailyAttempt.user_id == user.id, DailyAttempt.play_date == today_str)).all()
+        for att in attempts:
+            db.delete(att)
+            reset_count += 1
+            
+        db.commit()
+        return {"status": "success", "message": f"Reset today's sprint for {username}", "reset_items": reset_count}
+
+
 app = FastAPI(title="BrainSprint Daily API", version="1.0.0")
 
 app.add_middleware(
