@@ -691,8 +691,8 @@
       // Show translated/local fields when showLocal is true, otherwise International English
       const showLocal = state.showLocal;
       const enOptions = JSON.parse(q.options_json);
-      const localOptions = q.options;
-      const qText = showLocal ? q.question : (q.question_en || q.question);
+      const localOptions = q.options || enOptions;
+      const qText = showLocal ? (q.question || q.question_en) : (q.question_en || q.question);
       document.getElementById("q-text").textContent = qText;
       const optsArray = showLocal ? localOptions : enOptions;
 
