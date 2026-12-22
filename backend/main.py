@@ -1771,9 +1771,21 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
         payload["debug_trans_status"] = f"error: {e}"
 
     try:
+        # Try Google Translate first
         translator = GoogleTranslator(source="en", target=code)
         texts = [q.question] + [str(opt) for opt in en_options]
-        translated = translator.translate_batch(texts)
+        try:
+            translated = translator.translate_batch(texts)
+        except Exception as e:
+            # If Google Translate fails, try again after a delay
+            time.sleep(0.5)
+            try:
+                translated = translator.translate_batch(texts)
+            except Exception as e:
+                # If still fails, fall back to MyMemoryTranslator
+                translator = MyMemoryTranslator(source="en", target=code)
+                translated = translator.translate_batch(texts)
+
         if not translated or not translated[0]:
             payload["debug_trans_status"] = "error: empty translation"
             return payload
