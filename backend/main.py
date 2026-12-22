@@ -22,6 +22,18 @@ FRONTEND_DIR = BASE_DIR.parent / "frontend"
 FRONTEND_INDEX = FRONTEND_DIR / "index.html"
 DB_PATH = BASE_DIR / "brainsprint.db"
 
+TRANSLATIONS: Dict[str, dict] = {}
+for lang_code in ["si", "hi", "ta"]:
+    trans_file = BASE_DIR / "i18n" / f"{lang_code}.json"
+    try:
+        if trans_file.exists():
+            with open(trans_file, "r", encoding="utf-8") as f:
+                TRANSLATIONS[lang_code] = json.load(f)
+        else:
+            TRANSLATIONS[lang_code] = {}
+    except Exception:
+        TRANSLATIONS[lang_code] = {}
+
 engine = create_engine(
     f"sqlite:///{DB_PATH}",
     connect_args={"check_same_thread": False},
@@ -1784,14 +1796,23 @@ def get_daily_quiz(
         ),
         "user": serialize_user(user),
         "questions": [
-            {
-                "id": q.id,
-                "question_en": q.question,
-                "question": q.question,
-                "category": q.category,
-                "options_en": json.loads(q.options_json),
-                "options": json.loads(q.options_json),
-            }
+            (lambda q_dict: (
+                q_dict.update({
+                    "question": (TRANSLATIONS.get(user.language, {}).get(str(q.id), {}) or {}).get("question", q.question),
+                    "options": (TRANSLATIONS.get(user.language, {}).get(str(q.id), {}) or {}).get("options", json.loads(q.options_json)),
+                }),
+                q_dict
+            )[1]
+            )(
+                {
+                    "id": q.id,
+                    "question_en": q.question,
+                    "question": q.question,
+                    "category": q.category,
+                    "options_en": json.loads(q.options_json),
+                    "options": json.loads(q.options_json),
+                }
+            )
             for q in questions
         ],
     }
