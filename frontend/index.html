@@ -680,34 +680,54 @@
     }
 
     function renderQuestion() {
-      const q = state.questions[state.currentIdx];
-      document.getElementById("q-counter").textContent = `Question ${state.currentIdx + 1} / ${state.questions.length}`;
-      document.getElementById("quiz-progress").style.width = `${((state.currentIdx + 1) / state.questions.length) * 100}%`;
-      document.getElementById("q-category").textContent = q.category;
-      document.getElementById("btn-next").textContent = state.currentIdx === state.questions.length - 1 ? "Finish & Submit ✓" : "Next →";
+      try {
+        const q = state.questions[state.currentIdx];
+        document.getElementById("q-counter").textContent = `Question ${state.currentIdx + 1} / ${state.questions.length}`;
+        document.getElementById("quiz-progress").style.width = `${((state.currentIdx + 1) / state.questions.length) * 100}%`;
+        document.getElementById("q-category").textContent = q.category || "General";
+        document.getElementById("btn-next").textContent = state.currentIdx === state.questions.length - 1 ? "Finish & Submit ✓" : "Next →";
 
-      const optsEl = document.getElementById("q-options");
-      optsEl.innerHTML = "";
-      // Show translated/local fields when showLocal is true, otherwise International English
-      const showLocal = state.showLocal;
-      const enOptions = JSON.parse(q.options_json);
-      const localOptions = q.options || enOptions;
-      const qText = showLocal ? (q.question || q.question_en) : (q.question_en || q.question);
-      document.getElementById("q-text").textContent = qText;
-      const optsArray = showLocal ? localOptions : enOptions;
+        const optsEl = document.getElementById("q-options");
+        optsEl.innerHTML = "";
+        
+        let enOptions = [];
+        try {
+          enOptions = typeof q.options_json === "string" ? JSON.parse(q.options_json) : (q.options_json || []);
+        } catch (err) {
+          enOptions = [];
+        }
 
-      optsArray.forEach((opt, idx) => {
-        const btn = document.createElement("button");
-        btn.className = "opt-btn" + (state.answers[q.id] === idx ? " selected" : "");
-        btn.id = `opt-${idx}`;
-        btn.textContent = opt;
-        btn.onclick = () => {
-          state.answers[q.id] = idx;
-          Array.from(optsEl.children).forEach((c) => c.classList.remove("selected"));
-          btn.classList.add("selected");
-        };
-        optsEl.appendChild(btn);
-      });
+        const rawOpts = q.options || q.choices || q.options_en || enOptions;
+        let optsArray = [];
+        if (typeof rawOpts === "string") {
+          try { optsArray = JSON.parse(rawOpts); } catch (e) { optsArray = [rawOpts]; }
+        } else if (Array.isArray(rawOpts)) {
+          optsArray = rawOpts;
+        } else {
+          optsArray = enOptions;
+        }
+
+        const showLocal = state.showLocal;
+        const qText = q.question || q.text || q.prompt || q.question_en || "No question text";
+        document.getElementById("q-text").textContent = qText;
+
+        optsArray.forEach((opt, idx) => {
+          const btn = document.createElement("button");
+          btn.className = "opt-btn" + (state.answers[q.id] === idx ? " selected" : "");
+          btn.id = `opt-${idx}`;
+          btn.textContent = opt;
+          btn.onclick = () => {
+            state.answers[q.id] = idx;
+            Array.from(optsEl.children).forEach((c) => c.classList.remove("selected"));
+            btn.classList.add("selected");
+          };
+          optsEl.appendChild(btn);
+        });
+      } catch (err) {
+        const qTextEl = document.getElementById("q-text");
+        if (qTextEl) qTextEl.textContent = "ERR: " + err.message;
+        console.error("renderQuestion error:", err);
+      }
     }
 
     function nextQuestion() {
