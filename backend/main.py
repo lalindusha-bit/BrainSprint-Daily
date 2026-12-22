@@ -1655,7 +1655,23 @@ def get_daily_questions(session: Session, target_date: date, brain_iq: int = 100
     return selected[:n_total]
 
 
+def calculate_brain_iq(points: int, streak: int) -> (int, str):
+    """Return (iq, title) based on total points and streak."""
+    if points >= 12000 and streak >= 30:
+        return 161, "Beyond Einstein"
+    if points >= 8000 and streak >= 14:
+        return 155, "Einstein Tier"
+    if points >= 4000:
+        return 140, "Grandmaster"
+    if points >= 1500:
+        return 125, "Strategist"
+    if points >= 500:
+        return 110, "Sharp Mind"
+    return 95, "Thinker"
+
+
 def serialize_user(user: User) -> dict:
+    iq, title = calculate_brain_iq(user.total_score, user.streak)
     return {
         "telegram_id": user.telegram_id,
         "username": user.username,
@@ -1666,6 +1682,8 @@ def serialize_user(user: User) -> dict:
         "coins": user.coins,
         "hints_left": user.hints_left,
         "streak_freezes": user.streak_freezes,
+        "brain_iq": iq,
+        "iq_title": title,
     }
 
 
@@ -1853,8 +1871,11 @@ def get_leaderboard(session: Session = Depends(get_session)):
                 "total_score": u.total_score,
                 "streak": u.streak,
                 "best_streak": u.best_streak,
+                "brain_iq": iq,
+                "iq_title": title,
             }
             for idx, u in enumerate(top_users)
+            for iq, title in [calculate_brain_iq(u.total_score, u.streak)]
         ]
     }
 

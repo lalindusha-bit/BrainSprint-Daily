@@ -152,6 +152,7 @@
         <div style="text-align:right">
           <div style="font-weight:800;font-size:1.1rem" id="home-score">0 pts</div>
           <div class="subtext" id="home-user">@player</div>
+          <div id="home-iq" class="subtext" style="margin-top:2px">🧠 Est. IQ 100 • Thinker</div>
         </div>
       </div>
 
@@ -270,6 +271,7 @@
       document.getElementById("home-best").textContent = `Best: ${u.best_streak} • Freezes: ${u.streak_freezes}`;
       document.getElementById("home-score").textContent = `${u.total_score} pts`;
       document.getElementById("home-user").textContent = `@${u.username}`;
+      document.getElementById("home-iq").textContent = `🧠 Est. IQ ${u.brain_iq} • ${u.iq_title}`;
       document.getElementById("hint-count").textContent = u.hints_left;
 
       const map = document.getElementById("level-map");
@@ -348,7 +350,7 @@
         rows.forEach((r) => {
           const div = document.createElement("div");
           div.className = "lb-row";
-          div.innerHTML = `<span><strong>#${r.rank}</strong> @${r.username} (🔥${r.streak})</span><strong>${r.total_score} pts</strong>`;
+          div.innerHTML = `<span><strong>#${r.rank}</strong> @${r.username}</span><strong>${r.total_score} pts</strong><span class="pill">🧠 ${r.brain_iq} • ${r.iq_title}</span>`;
           list.appendChild(div);
         });
       } catch (e) {
