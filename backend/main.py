@@ -49,6 +49,7 @@ class QuizQuestion(SQLModel, table=True):
     options_json: str
     correct_index: int
     category: str = "Science"
+    difficulty: str = "easy"
 
 
 class DailyAttempt(SQLModel, table=True):
@@ -1499,6 +1500,7 @@ def init_db():
                         options_json=json.dumps(item["options"]),
                         correct_index=item["correct_index"],
                         category=item["category"],
+                        difficulty=item.get("difficulty", "easy"),
                     )
                 )
             session.commit()
@@ -1579,17 +1581,78 @@ def get_or_create_user(session: Session, tg_user: dict) -> User:
     return user
 
 
-def get_daily_questions(session: Session, target_date: date) -> List[QuizQuestion]:
+def get_daily_questions(session: Session, target_date: date, brain_iq: int = 100) -> List[QuizQuestion]:
     all_questions = list(session.exec(select(QuizQuestion)).all())
     if len(all_questions) <= 5:
         return all_questions
-    day_index = target_date.toordinal() % 30
-    start = (day_index * 5) % len(all_questions)
-    end = start + 5
-    if end <= len(all_questions):
-        return all_questions[start:end]
+    # Adaptive difficulty selection based on brain IQ
+    if brain_iq < 125:
+        weights = {"easy": 0.6, "medium": 0.4, "hard": 0.0, "genius": 0.0}
+    elif brain_iq < 140:
+        weights = {"easy": 0.3, "medium": 0.5, "hard": 0.2, "genius": 0.0}
     else:
-        return all_questions[start:] + all_questions[:end - len(all_questions)]
+        weights = {"easy": 0.0, "medium": 0.2, "hard": 0.5, "genius": 0.3}
+
+    easy_pool = [q for q in all_questions if q.difficulty == "easy"]
+    medium_pool = [q for q in all_questions if q.difficulty == "medium"]
+    hard_pool = [q for q in all_questions if q.difficulty == "hard"]
+    genius_pool = [q for q in all_questions if q.difficulty == "genius"]
+
+    import random as _r
+
+    n_total = 5
+    total_weight = sum(weights.values())
+
+    easy_count = int(round(n_total * weights["easy"]))
+    medium_count = int(round(n_total * weights["medium"]))
+    hard_count = int(round(n_total * weights["hard"]))
+    genius_count = int(round(n_total * weights["genius"]))
+
+    diff = n_total - (easy_count + medium_count + hard_count + genius_count)
+    if diff > 0:
+        for t in ["easy", "medium", "hard", "genius"]:
+            if weights[t] == max(weights.values()) and t != "":
+                if t == "easy":
+                    easy_count += 1
+                elif t == "medium":
+                    medium_count += 1
+                elif t == "hard":
+                    hard_count += 1
+                else:
+                    genius_count += 1
+                break
+    elif diff < 0:
+        for t in ["easy", "medium", "hard", "genius"]:
+            if weights[t] > 0 and (
+                (t == "easy" and easy_count > 0) or
+                (t == "medium" and medium_count > 0) or
+                (t == "hard" and hard_count > 0) or
+                (t == "genius" and genius_count > 0)
+            ):
+                if t == "easy":
+                    easy_count -= 1
+                elif t == "medium":
+                    medium_count -= 1
+                elif t == "hard":
+                    hard_count -= 1
+                else:
+                    genius_count -= 1
+                break
+
+    rng = _r.Random(target_date.toordinal() % 30)
+
+    selected = []
+    selected.extend(rng.sample(easy_pool, min(easy_count, len(easy_pool))))
+    selected.extend(rng.sample(medium_pool, min(medium_count, len(medium_pool))))
+    selected.extend(rng.sample(hard_pool, min(hard_count, len(hard_pool))))
+    selected.extend(rng.sample(genius_pool, min(genius_count, len(genius_pool))))
+
+    if len(selected) < n_total:
+        remaining = [q for q in all_questions if q not in selected]
+        rng2 = _r.Random(target_date.toordinal() % 31)
+        selected.extend(rng2.sample(remaining, min(n_total - len(selected), len(remaining))))
+
+    return selected[:n_total]
 
 
 def serialize_user(user: User) -> dict:
@@ -1664,7 +1727,7 @@ def get_daily_quiz(
         )
     ).first()
 
-    questions = get_daily_questions(session, today)
+    questions = get_daily_questions(session, today, user.brain_iq)
     return {
         "date": today_str,
         "time_limit_sec": 60,
@@ -1723,7 +1786,7 @@ def submit_quiz(
             detail="Daily quiz already completed today",
         )
 
-    questions = get_daily_questions(session, today)
+    questions = get_daily_questions(session, today, user.brain_iq)
     correct_count = 0
     for q in questions:
         chosen = payload.answers.get(str(q.id))
