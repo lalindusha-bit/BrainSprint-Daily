@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from sqlmodel import Field, Session, SQLModel, create_engine, select, text
+from deep_translator import GoogleTranslator
 
 BASE_DIR = Path(__file__).resolve().parent
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
@@ -63,6 +64,13 @@ class QuizQuestion(SQLModel, table=True):
     correct_index: int
     category: str = "Science"
     difficulty: str = "easy"
+
+
+class QuestionTranslation(SQLModel, table=True):
+    question_id: int = Field(primary_key=True)
+    lang: str = Field(primary_key=True)
+    question: str
+    options_json: str
 
 
 class DailyAttempt(SQLModel, table=True):
@@ -1751,12 +1759,47 @@ def health(session: Session = Depends(get_session)):
     }
 
 @app.get("/api/geo")
-def get_geo(x_telegram_init_data: Optional[str] = Header(default=None)):
+def get_geo(
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
     raw_init = x_telegram_init_data or ""
-    tg_user = verify_telegram_init_data(raw_init)
-    user = get_or_create_user(session, tg_user)
-    country = os.getenv("CF-IPCountry", "GLOBAL")  # Cloudflare IP country header
-    return {"country": country}
+    try:
+        tg_user = verify_telegram_init_data(raw_init)
+        user = get_or_create_user(session, tg_user)
+    except Exception:
+        pass
+    country = os.getenv("CF-IPCountry", "GLOBAL").upper()
+    
+    # Country to top native languages mapping
+    country_langs = {
+        "IN": ["hi", "bn", "te", "mr", "ta", "gu", "ur", "kn", "ml", "pa", "en"],
+        "LK": ["si", "ta", "en"],
+        "PK": ["ur", "pa", "sd", "ps", "en"],
+        "BD": ["bn", "en"],
+        "RU": ["ru", "en"],
+        "BR": ["pt", "en"],
+        "ES": ["es", "en"],
+        "FR": ["fr", "en"],
+        "DE": ["de", "en"],
+        "JP": ["ja", "en"],
+        "KR": ["ko", "en"],
+        "CN": ["zh", "en"],
+        "ID": ["id", "en"],
+        "TR": ["tr", "en"],
+        "SA": ["ar", "en"],
+        "EG": ["ar", "en"],
+        "VN": ["vi", "en"],
+        "TH": ["th", "en"],
+        "IT": ["it", "en"],
+        "GLOBAL": ["en", "es", "fr", "hi", "zh", "ar", "ru", "pt", "de", "ja"]
+    }
+    
+    languages = country_langs.get(country, country_langs["GLOBAL"])
+    return {
+        "country": country,
+        "languages": languages,
+    }
 
 
 @app.get("/api/daily-quiz")
@@ -1796,23 +1839,7 @@ def get_daily_quiz(
         ),
         "user": serialize_user(user),
         "questions": [
-            (lambda q_dict: (
-                q_dict.update({
-                    "question": (TRANSLATIONS.get(user.language, {}).get(str(q.id), {}) or {}).get("question", q.question),
-                    "options": (TRANSLATIONS.get(user.language, {}).get(str(q.id), {}) or {}).get("options", json.loads(q.options_json)),
-                }),
-                q_dict
-            )[1]
-            )(
-                {
-                    "id": q.id,
-                    "question_en": q.question,
-                    "question": q.question,
-                    "category": q.category,
-                    "options_en": json.loads(q.options_json),
-                    "options": json.loads(q.options_json),
-                }
-            )
+            get_translated_question(session, q, user.language)
             for q in questions
         ],
     }

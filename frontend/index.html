@@ -278,25 +278,68 @@
     if (tg) { tg.ready(); tg.expand(); }
 
     const COUNTRY_LANGUAGES = {
-      IN: ["en", "hi", "ta", "te", "bn", "sa"],
+      IN: ["hi", "bn", "te", "mr", "ta", "gu", "ur", "kn", "ml", "pa", "en"],
       LK: ["si", "ta", "en"],
-      GLOBAL: ["en", "es", "ru", "ar", "fr", "pt", "id", "hi", "si", "ta"],
+      PK: ["ur", "pa", "sd", "ps", "en"],
+      BD: ["bn", "en"],
+      RU: ["ru", "en"],
+      BR: ["pt", "en"],
+      ES: ["es", "en"],
+      FR: ["fr", "en"],
+      DE: ["de", "en"],
+      JP: ["ja", "en"],
+      KR: ["ko", "en"],
+      CN: ["zh", "en"],
+      ID: ["id", "en"],
+      TR: ["tr", "en"],
+      SA: ["ar", "en"],
+      EG: ["ar", "en"],
+      VN: ["vi", "en"],
+      TH: ["th", "en"],
+      IT: ["it", "en"],
+      GLOBAL: ["en", "es", "fr", "hi", "zh", "ar", "ru", "pt", "de", "ja"]
     };
 
-    const LANGUAGE_NAMES = {
-      en: "English",
-      hi: "हिन्दी",
-      ta: "தமிழ்",
-      te: "తెలుగు",
-      bn: "বাংলা",
-      si: "සිංහල",
-      es: "Español",
-      ru: "Русский",
-      ar: "العربية",
-      fr: "Français",
-      pt: "Português",
-      id: "Bahasa Indonesia",
-    };
+    const ALL_LANGUAGES = [
+      { code: "en", name: "English" },
+      { code: "es", name: "Español (Spanish)" },
+      { code: "fr", name: "Français (French)" },
+      { code: "de", name: "Deutsch (German)" },
+      { code: "hi", name: "हिन्दी (Hindi)" },
+      { code: "si", name: "සිංහල (Sinhala)" },
+      { code: "ta", name: "தமிழ் (Tamil)" },
+      { code: "te", name: "తెలుగు (Telugu)" },
+      { code: "bn", name: "বাংলা (Bengali)" },
+      { code: "mr", name: "मराठी (Marathi)" },
+      { code: "gu", name: "ગુજરાતી (Gujarati)" },
+      { code: "ur", name: "اردو (Urdu)" },
+      { code: "kn", name: "ಕನ್ನಡ (Kannada)" },
+      { code: "ml", name: "മലയാളം (Malayalam)" },
+      { code: "pa", name: "ਪੰਜਾਬੀ (Punjabi)" },
+      { code: "zh", name: "中文 (Chinese)" },
+      { code: "ja", name: "日本語 (Japanese)" },
+      { code: "ko", name: "한국어 (Korean)" },
+      { code: "ar", name: "العربية (Arabic)" },
+      { code: "ru", name: "Русский (Russian)" },
+      { code: "pt", name: "Português (Portuguese)" },
+      { code: "id", name: "Bahasa Indonesia" },
+      { code: "tr", name: "Türkçe (Turkish)" },
+      { code: "vi", name: "Tiếng Việt (Vietnamese)" },
+      { code: "th", name: "ไทย (Thai)" },
+      { code: "it", name: "Italiano (Italian)" },
+      { code: "pl", name: "Polski (Polish)" },
+      { code: "nl", name: "Nederlands (Dutch)" },
+      { code: "sv", name: "Svenska (Swedish)" },
+      { code: "uk", name: "Українська (Ukrainian)" },
+      { code: "fa", name: "فارسی (Persian)" },
+      { code: "el", name: "Ελληνικά (Greek)" },
+      { code: "he", name: "עברית (Hebrew)" },
+      { code: "ms", name: "Bahasa Melayu (Malay)" },
+      { code: "fil", name: "Filipino" },
+      { code: "sw", name: "Kiswahili (Swahili)" }
+    ];
+
+    const LANGUAGE_NAMES = Object.fromEntries(ALL_LANGUAGES.map(l => [l.code, l.name]));
 
     const EN_LANG = "en";
 
@@ -327,10 +370,10 @@
         const geoResp = await fetch('/api/geo');
         const geoData = await geoResp.json();
         const country = geoData.country || 'GLOBAL';
-        const langCodes = COUNTRY_LANGUAGES[country] || COUNTRY_LANGUAGES['GLOBAL'];
+        const topCodes = geoData.languages || COUNTRY_LANGUAGES[country] || COUNTRY_LANGUAGES['GLOBAL'];
         const modal = document.getElementById('lang-modal');
         modal.classList.remove('hidden');
-        showLangModal(langCodes);
+        showLangModal(topCodes);
       } catch (e) {
         const modal = document.getElementById('lang-modal');
         modal.classList.remove('hidden');
@@ -338,26 +381,55 @@
       }
     }
 
-    function showLangModal(langCodes) {
-      const langButtons = document.getElementById('lang-buttons');
-      langButtons.innerHTML = '';
-      
-      langCodes.forEach(code => {
+    function showLangModal(topCodes) {
+      const modalContent = document.querySelector('#lang-modal .modal');
+      modalContent.innerHTML = `
+        <h3 style="margin-bottom:8px">🌐 Choose Your Language</h3>
+        <div class="subtext" id="lang-modal-subtext" style="margin-bottom:10px">Recommended for your country (Top Languages):</div>
+        <div id="top-lang-buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px"></div>
+        <div class="subtext" style="margin-bottom:6px">Search All Languages (130+ Google Translate):</div>
+        <input type="text" id="lang-search" placeholder="Type to search language..." style="width:100%;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);margin-bottom:10px;font-size:0.9rem;" oninput="filterAllLanguages(this.value)" />
+        <div id="all-lang-list" style="max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px"></div>
+        <div class="subtext" style="margin-top:12px;text-align:center;color:var(--muted);font-size:0.75rem">
+          You can change this anytime from the header 🌐 button
+        </div>
+      `;
+
+      const topContainer = document.getElementById('top-lang-buttons');
+      topCodes.forEach(code => {
         const btn = document.createElement('button');
-        btn.className = 'btn btn-secondary';
+        btn.className = 'btn btn-primary';
+        btn.style.padding = '10px';
+        btn.style.fontSize = '0.88rem';
         btn.textContent = LANGUAGE_NAMES[code] || code;
         btn.onclick = () => chooseLanguage(code);
-        langButtons.appendChild(btn);
+        topContainer.appendChild(btn);
       });
-      
-      // Add a "More languages" or English option if not included
-      if (!langCodes.includes('en')) {
+
+      renderAllLangList(ALL_LANGUAGES);
+    }
+
+    function renderAllLangList(langs) {
+      const listContainer = document.getElementById('all-lang-list');
+      listContainer.innerHTML = '';
+      langs.forEach(l => {
         const btn = document.createElement('button');
         btn.className = 'btn btn-secondary';
-        btn.textContent = LANGUAGE_NAMES['en'];
-        btn.onclick = () => chooseLanguage('en');
-        langButtons.appendChild(btn);
-      }
+        btn.style.padding = '10px 12px';
+        btn.style.textAlign = 'left';
+        btn.style.fontSize = '0.88rem';
+        btn.textContent = `${l.name} (${l.code})`;
+        btn.onclick = () => chooseLanguage(l.code);
+        listContainer.appendChild(btn);
+      });
+    }
+
+    function filterAllLanguages(query) {
+      const q = query.toLowerCase().trim();
+      const filtered = ALL_LANGUAGES.filter(l => 
+        l.name.toLowerCase().includes(q) || l.code.toLowerCase().includes(q)
+      );
+      renderAllLangList(filtered);
     }
 
     async function chooseLanguage(code) {
