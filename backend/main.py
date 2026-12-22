@@ -5,10 +5,10 @@ import os
 import random
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Any
 from urllib import error as urllib_error
 from urllib import request as urllib_request
-from urllib.parse import parse_qsl
+from urllib.parse import parse_qsl, quote
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -93,6 +93,26 @@ class ReferralRequest(BaseModel):
     init_data: Optional[str] = None
     referrer_id: str
     referred_id: Optional[str] = None
+
+
+class AdRewardLog(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_id: int = Field(foreign_key="user.id", index=True)
+    reward_date: str = Field(index=True)
+    reward_type: str
+    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+
+
+class ClaimAdRequest(BaseModel):
+    init_data: Optional[str] = None
+    telegram_id: Optional[str] = None
+    reward_type: str = "hint"  # "hint" or "double_coins"
+
+
+class CreateInvoiceRequest(BaseModel):
+    init_data: Optional[str] = None
+    telegram_id: Optional[str] = None
+    item: str  # "streak_freeze" or "hint_pack_5"
 
 
 SEED_QUESTIONS = [
@@ -1171,6 +1191,15 @@ def health(session: Session = Depends(get_session)):
     }
 
 
+@app.get("/api/config/monetization")
+def get_monetization_config():
+    return {
+        "adsgram_block_id": os.getenv("ADSGRAM_BLOCK_ID", "").strip(),
+        "monetag_zone_id": os.getenv("MONETAG_ZONE_ID", "").strip(),
+        "stars_enabled": bool(os.getenv("TELEGRAM_BOT_TOKEN", "").strip()),
+    }
+
+
 @app.get("/api/daily-quiz")
 def get_daily_quiz(
     init_data: Optional[str] = None,
@@ -1368,6 +1397,132 @@ def reward_ad_bonus(
     return {"status": "ok", "message": message, "user": serialize_user(user)}
 
 
+@app.post("/api/rewards/claim-ad")
+def claim_rewarded_ad(
+    payload: ClaimAdRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data or x_telegram_init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
+    user = get_or_create_user(session, tg_user)
+
+    if payload.reward_type not in ("hint", "double_coins"):
+        raise HTTPException(status_code=400, detail="Invalid reward_type")
+
+    today = date.today().isoformat()
+    daily_limit = int(os.getenv("AD_REWARD_DAILY_LIMIT", "5"))
+    today_claims = session.exec(
+        select(AdRewardLog).where(
+            AdRewardLog.user_id == user.id,
+            AdRewardLog.reward_date == today,
+        )
+    ).all()
+    if len(today_claims) >= daily_limit:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Daily rewarded ad limit reached ({daily_limit}/day). Try again tomorrow!",
+        )
+
+    if payload.reward_type == "hint":
+        user.hints_left += 1
+        message = "+1 Free Hint added via rewarded ad"
+    else:
+        user.coins += 25
+        message = "+25 Bonus Coins added via rewarded ad"
+
+    session.add(user)
+    session.add(
+        AdRewardLog(
+            user_id=user.id,
+            reward_date=today,
+            reward_type=payload.reward_type,
+        )
+    )
+    session.commit()
+    session.refresh(user)
+    return {
+        "status": "ok",
+        "message": message,
+        "remaining_today": max(0, daily_limit - len(today_claims) - 1),
+        "user": serialize_user(user),
+    }
+
+
+@app.post("/api/stars/create-invoice")
+def create_stars_invoice(
+    payload: CreateInvoiceRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data or x_telegram_init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
+    user = get_or_create_user(session, tg_user)
+
+    catalog = {
+        "streak_freeze": {
+            "title": "Streak Freeze",
+            "description": "Protect your BrainSprint Daily streak for 1 missed day.",
+            "stars": 25,
+        },
+        "hint_pack_5": {
+            "title": "5 Hints Pack",
+            "description": "Add +5 hints to eliminate wrong answers in BrainSprint Daily.",
+            "stars": 50,
+        },
+    }
+    if payload.item not in catalog:
+        raise HTTPException(status_code=400, detail="Unknown Stars item")
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        return {
+            "status": "unavailable",
+            "item": payload.item,
+            "invoice_link": None,
+            "message": "TELEGRAM_BOT_TOKEN is not configured yet. Set it in Render to enable Telegram Stars.",
+        }
+
+    spec = catalog[payload.item]
+    api_url = f"https://api.telegram.org/bot{bot_token}/createInvoiceLink"
+    req_body = json.dumps(
+        {
+            "title": spec["title"],
+            "description": spec["description"],
+            "payload": json.dumps({"item": payload.item, "telegram_id": user.telegram_id}),
+            "currency": "XTR",
+            "prices": [{"label": spec["title"], "amount": spec["stars"]}],
+        }
+    ).encode("utf-8")
+    req = urllib_request.Request(
+        api_url,
+        data=req_body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib_request.urlopen(req, timeout=10) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+    except urllib_error.HTTPError as exc:
+        err_text = exc.read().decode("utf-8", errors="replace")
+        raise HTTPException(status_code=502, detail=f"Telegram API error: {err_text}")
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to create Stars invoice: {exc}")
+
+    if not result.get("ok") or not result.get("result"):
+        raise HTTPException(
+            status_code=502,
+            detail=result.get("description", "Telegram createInvoiceLink failed"),
+        )
+
+    return {
+        "status": "ok",
+        "item": payload.item,
+        "stars": spec["stars"],
+        "invoice_link": result["result"],
+    }
+
+
 @app.post("/api/stars/buy")
 def stars_buy(
     payload: StarsBuyRequest,
@@ -1521,4 +1676,128 @@ def send_daily_reminders(
         "date": today_str,
         "sent": sent,
         "skipped": skipped,
+    }
+
+
+@app.post("/api/telegram/webhook")
+def telegram_webhook(update: Dict[str, Any]):
+    message = update.get("message") or update.get("edited_message")
+    if not isinstance(message, dict):
+        return {"status": "ignored", "reason": "no_message"}
+
+    chat_id = (message.get("chat") or {}).get("id")
+    text = (message.get("text") or "").strip()
+    if not chat_id or not text:
+        return {"status": "ignored", "reason": "empty_text_or_chat"}
+
+    cmd = text.split()[0].lower()
+    if not (cmd == "/start" or cmd.startswith("/start@") or cmd == "/play" or cmd.startswith("/play@")):
+        return {"status": "ignored", "reason": "unsupported_command"}
+
+    parts = text.split(maxsplit=1)
+    referral_code = parts[1].strip() if len(parts) > 1 and (cmd.startswith("/start")) else ""
+
+    app_url = os.getenv("APP_URL", "https://brainsprint-daily.onrender.com").strip().rstrip("/")
+    play_url = f"{app_url}?ref={quote(referral_code)}" if referral_code else app_url
+
+    first_name = ((message.get("from") or {}).get("first_name") or "Player").strip()
+    if referral_code:
+        welcome_text = (
+            f"🧠 Welcome to BrainSprint Daily, {first_name}!\n\n"
+            "🎯 Answer 5 fast trivia questions in 60 seconds, build your daily streak, and earn coins.\n"
+            f"🎁 Referral code detected ({referral_code}) — tap below to play and claim your bonus!"
+        )
+    else:
+        welcome_text = (
+            f"🧠 Welcome to BrainSprint Daily, {first_name}!\n\n"
+            "🎯 5 fast questions. 60 seconds. One daily streak.\n"
+            "Tap below to start today's sprint!"
+        )
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        return {
+            "status": "ok",
+            "sent": False,
+            "note": "TELEGRAM_BOT_TOKEN not configured",
+            "play_url": play_url,
+            "referral_code": referral_code or None,
+        }
+
+    api_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    body = json.dumps(
+        {
+            "chat_id": chat_id,
+            "text": welcome_text,
+            "reply_markup": {
+                "inline_keyboard": [
+                    [{"text": "Play 60s Sprint", "web_app": {"url": play_url}}]
+                ]
+            },
+        }
+    ).encode("utf-8")
+
+    req = urllib_request.Request(
+        api_url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib_request.urlopen(req, timeout=10) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8"))
+            return {
+                "status": "ok",
+                "sent": bool(resp_data.get("ok")),
+                "chat_id": chat_id,
+                "referral_code": referral_code or None,
+            }
+    except (urllib_error.URLError, urllib_error.HTTPError, TimeoutError) as exc:
+        raise HTTPException(status_code=502, detail=f"Telegram sendMessage failed: {exc}")
+
+
+@app.post("/api/admin/set-webhook")
+def set_telegram_webhook(
+    webhook_url: Optional[str] = None,
+    x_admin_secret: Optional[str] = Header(default=None),
+):
+    admin_secret = os.getenv("ADMIN_SECRET", "").strip()
+    if admin_secret and x_admin_secret != admin_secret:
+        raise HTTPException(status_code=403, detail="Invalid or missing X-Admin-Secret")
+
+    app_url = os.getenv("APP_URL", "https://brainsprint-daily.onrender.com").strip().rstrip("/")
+    target_url = (webhook_url or f"{app_url}/api/telegram/webhook").strip()
+
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        return {
+            "status": "unavailable",
+            "webhook_url": target_url,
+            "note": "TELEGRAM_BOT_TOKEN not configured",
+        }
+
+    api_url = f"https://api.telegram.org/bot{bot_token}/setWebhook"
+    body = json.dumps(
+        {
+            "url": target_url,
+            "allowed_updates": ["message"],
+        }
+    ).encode("utf-8")
+
+    req = urllib_request.Request(
+        api_url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib_request.urlopen(req, timeout=10) as resp:
+            resp_data = json.loads(resp.read().decode("utf-8"))
+    except (urllib_error.URLError, urllib_error.HTTPError, TimeoutError) as exc:
+        raise HTTPException(status_code=502, detail=f"Telegram setWebhook failed: {exc}")
+
+    return {
+        "status": "ok" if resp_data.get("ok") else "error",
+        "webhook_url": target_url,
+        "telegram_response": resp_data,
     }
