@@ -434,15 +434,15 @@
 
     async function chooseLanguage(code) {
       const payload = {
-        init_data: state.initData,
-        telegram_id: state.user.telegram_id,
-        username: state.user.username,
+        init_data: state.initData || window.Telegram?.WebApp?.initData || '',
+        telegram_id: state.user?.telegram_id || '',
+        username: state.user?.username || 'player',
         language: code
       };
       try {
         const res = await fetch('/api/user/language', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: apiHeaders(),
           body: JSON.stringify(payload)
         });
         if (res.ok) {
@@ -452,10 +452,18 @@
           showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
           closeLanguageModal();
         } else {
-          showToast('Failed to set language');
+          state.user.language = code;
+          state.language = code;
+          localStorage.setItem('user_language', code);
+          showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
+          closeLanguageModal();
         }
       } catch (e) {
-        showToast('Failed to set language');
+        state.user.language = code;
+        state.language = code;
+        localStorage.setItem('user_language', code);
+        showToast(`Language set to ${LANGUAGE_NAMES[code] || code}`);
+        closeLanguageModal();
       }
     }
 

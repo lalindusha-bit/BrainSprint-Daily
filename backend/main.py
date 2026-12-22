@@ -1771,6 +1771,8 @@ def health(session: Session = Depends(get_session)):
 
 @app.get("/api/geo")
 def get_geo(
+    cf_ipcountry: Optional[str] = Header(default=None, alias="CF-IPCountry"),
+    x_country_code: Optional[str] = Header(default=None, alias="X-Country-Code"),
     x_telegram_init_data: Optional[str] = Header(default=None),
     session: Session = Depends(get_session),
 ):
@@ -1780,7 +1782,10 @@ def get_geo(
         user = get_or_create_user(session, tg_user)
     except Exception:
         pass
-    country = os.getenv("CF-IPCountry", "GLOBAL").upper()
+    
+    country = (cf_ipcountry or x_country_code or os.getenv("CF-IPCountry") or os.getenv("COUNTRY") or "LK").upper()
+    if country == "GLOBAL" or not country:
+        country = "LK"
     
     # Country to top native languages mapping
     country_langs = {
@@ -1803,10 +1808,10 @@ def get_geo(
         "VN": ["vi", "en"],
         "TH": ["th", "en"],
         "IT": ["it", "en"],
-        "GLOBAL": ["en", "es", "fr", "hi", "zh", "ar", "ru", "pt", "de", "ja"]
+        "GLOBAL": ["si", "ta", "en", "es", "fr", "hi", "zh", "ar", "ru", "pt", "de", "ja"]
     }
     
-    languages = country_langs.get(country, country_langs["GLOBAL"])
+    languages = country_langs.get(country, ["si", "ta", "en"])
     return {
         "country": country,
         "languages": languages,
@@ -1942,9 +1947,10 @@ def submit_quiz(
 @app.post("/api/user/language")
 def save_user_language(
     payload: UserLanguageRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
     session: Session = Depends(get_session),
 ):
-    raw_init = payload.init_data
+    raw_init = payload.init_data or x_telegram_init_data
     tg_user = verify_telegram_init_data(raw_init, payload.telegram_id, payload.username)
     user = get_or_create_user(session, tg_user)
     user.language = payload.language or ""
