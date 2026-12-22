@@ -1716,6 +1716,56 @@ def calculate_brain_iq(points: int, streak: int) -> (int, str):
     return 95, "Thinker"
 
 
+# Google uses its own codes for a few languages.
+GOOGLE_LANG_CODES = {"zh": "zh-CN", "he": "iw", "jv": "jw", "fil": "tl"}
+
+# MyMemory only accepts full locale codes, never bare "en" / "si".
+MYMEMORY_LOCALES = {
+    "en": "en-US", "si": "si-LK", "ta": "ta-IN", "hi": "hi-IN", "bn": "bn-IN",
+    "te": "te-IN", "mr": "mr-IN", "gu": "gu-IN", "kn": "kn-IN", "ml": "ml-IN",
+    "pa": "pa-IN", "ur": "ur-PK", "sd": "sd-PK", "ps": "ps-PK", "ne": "ne-NP",
+    "es": "es-ES", "fr": "fr-FR", "de": "de-DE", "it": "it-IT", "pt": "pt-PT",
+    "nl": "nl-NL", "pl": "pl-PL", "ru": "ru-RU", "uk": "uk-UA", "tr": "tr-TR",
+    "ar": "ar-SA", "fa": "fa-IR", "he": "he-IL", "zh": "zh-CN", "zh-cn": "zh-CN",
+    "zh-tw": "zh-TW", "ja": "ja-JP", "ko": "ko-KR", "id": "id-ID", "ms": "ms-MY",
+    "vi": "vi-VN", "th": "th-TH", "fil": "fil-PH", "tl": "tl-PH", "sw": "sw-KE",
+    "sv": "sv-SE", "da": "da-DK", "fi": "fi-FI", "nb": "nb-NO", "no": "nb-NO",
+    "cs": "cs-CZ", "el": "el-GR", "hu": "hu-HU", "ro": "ro-RO", "my": "my-MM",
+    "km": "km-KH", "lo": "lo-LA", "am": "am-ET", "jv": "jv-ID",
+}
+
+
+def debug_error(e) -> str:
+    """One-line error for the debug badge, 120 characters at most."""
+    return " ".join(f"error: {e}".split())[:120]
+
+
+def check_translation(result, expected: int) -> List[str]:
+    """Reject partial results and quota notices so they are never cached."""
+    if not result or len(result) != expected or not all(result):
+        raise ValueError("incomplete translation")
+    if any("MYMEMORY WARNING" in str(t).upper() for t in result):
+        raise ValueError("MyMemory daily quota reached")
+    return result
+
+
+def translate_texts(texts: List[str], code: str) -> List[str]:
+    """Google first, one retry after 0.5s, then MyMemory."""
+    google_code = GOOGLE_LANG_CODES.get(code, code)
+    for attempt in range(2):
+        try:
+            result = GoogleTranslator(source="en", target=google_code).translate_batch(texts)
+            return check_translation(result, len(texts))
+        except Exception:
+            if attempt == 0:
+                time.sleep(0.5)
+    translator = MyMemoryTranslator(
+        source=MYMEMORY_LOCALES["en"],
+        target=MYMEMORY_LOCALES.get(code, code),
+    )
+    return check_translation(translator.translate_batch(texts), len(texts))
+
+
 def get_translated_question(q: QuizQuestion, lang: str) -> dict:
     """Return quiz text in lang. English stays in question_en / options_en."""
     try:
@@ -1769,36 +1819,15 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
                 payload["debug_trans_status"] = "cache_hit"
                 return payload
     except Exception as e:
-        payload["debug_trans_status"] = f"error: {e}"
+        payload["debug_trans_status"] = debug_error(e)
 
     try:
-        # Try Google Translate first
-        translator = GoogleTranslator(source="en", target=code)
-        texts = [q.question] + [str(opt) for opt in en_options]
-        try:
-            translated = translator.translate_batch(texts)
-        except Exception as e:
-            # If Google Translate fails, try again after a delay
-            time.sleep(0.5)
-            try:
-                translated = translator.translate_batch(texts)
-            except Exception as e:
-                # If still fails, fall back to MyMemoryTranslator
-                translator = MyMemoryTranslator(source="en", target=code)
-                translated = translator.translate_batch(texts)
-
-        if not translated or not translated[0]:
-            payload["debug_trans_status"] = "error: empty translation"
-            return payload
-        t_question = translated[0]
-        t_options = translated[1:] if len(translated) > 1 else en_options
-        if len(t_options) != len(en_options):
-            t_options = en_options
-        payload["question"] = t_question
-        payload["options"] = t_options
+        translated = translate_texts([q.question] + [str(opt) for opt in en_options], code)
+        payload["question"] = translated[0]
+        payload["options"] = translated[1:]
         payload["debug_trans_status"] = "ok"
     except Exception as e:
-        payload["debug_trans_status"] = f"error: {e}"
+        payload["debug_trans_status"] = debug_error(e)
         return payload
 
     try:
@@ -1814,7 +1843,7 @@ def get_translated_question(q: QuizQuestion, lang: str) -> dict:
             session.commit()
     except Exception as e:
         if payload.get("debug_trans_status") == "ok":
-            payload["debug_trans_status"] = f"error: {e}"
+            payload["debug_trans_status"] = debug_error(e)
     return payload
 
 
@@ -1992,7 +2021,7 @@ def get_daily_quiz(
                 "category": q.category,
                 "difficulty": q.difficulty,
                 "debug_lang": chosen_lang,
-                "debug_trans_status": f"error: {e}",
+                "debug_trans_status": debug_error(e),
             }
         item["debug_lang"] = item.get("debug_lang") or chosen_lang
         item["debug_trans_status"] = item.get("debug_trans_status") or "ok"
