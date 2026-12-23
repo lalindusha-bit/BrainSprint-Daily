@@ -43,8 +43,13 @@ with open(BASE_DIR / "questions_si.json", "r", encoding="utf-8") as f:
         item["question_en"].strip(): item for item in json.load(f).values()
     }
 
+from urllib.parse import urlparse
+
 database_url = os.environ.get("DATABASE_URL")
 if database_url:
+    parsed_url = urlparse(database_url)
+    if parsed_url.scheme in ["postgres", "postgresql"]:
+        database_url = f"postgresql+psycopg2://{parsed_url.netloc}{parsed_url.path}{parsed_url.query}{parsed_url.fragment}"
     engine = create_engine(database_url)
 else:
     engine = create_engine(
