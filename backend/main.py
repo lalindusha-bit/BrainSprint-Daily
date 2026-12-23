@@ -24,6 +24,13 @@ FRONTEND_DIR = BASE_DIR.parent / "frontend"
 FRONTEND_INDEX = FRONTEND_DIR / "index.html"
 DB_PATH = BASE_DIR / "brainsprint.db"
 
+# Comma-separated Telegram IDs allowed to use admin-only testing endpoints.
+ADMIN_TELEGRAM_IDS = {
+    tid.strip()
+    for tid in os.environ.get("ADMIN_TELEGRAM_IDS", "").split(",")
+    if tid.strip()
+}
+
 TRANSLATIONS: Dict[str, dict] = {}
 for lang_code in ["si", "hi", "ta"]:
     trans_file = BASE_DIR / "i18n" / f"{lang_code}.json"
@@ -1938,32 +1945,37 @@ if FRONTEND_DIR.exists():
 
 
 @app.post("/api/admin/reset-today")
-async def admin_reset_today(username: str = "lalindu_shalika", secret: str = "brainsprint2026"):
-    if secret != "brainsprint2026":
-        raise HTTPException(status_code=403, detail="Invalid secret")
-    
-    with Session(engine) as db:
-        user = db.exec(select(User).where(User.username == username)).first()
+async def admin_reset_today(
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    verify = verify_telegram_init_data(x_telegram_init_data)
+    if str(verify["id"]) not in ADMIN_TELEGRAM_IDS:
+        raise HTTPException(status_code=403, detail="Not an admin")
+
+    with session as db:
+        user = db.exec(select(User).where(User.telegram_id == verify["id"])).first()
         if not user:
-            user = db.exec(select(User).where(User.telegram_id == username)).first()
-        if not user:
-            return {"error": "User not found"}
-        
+            return {"ok": False, "error": "User not found"}
+
         today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        
-        reset_count = 0
-        if user.last_played_date == today_str:
-            user.last_played_date = None
-            db.add(user)
-            reset_count += 1
-            
-        attempts = db.exec(select(DailyAttempt).where(DailyAttempt.user_id == user.id, DailyAttempt.play_date == today_str)).all()
+
+        # Delete today's daily attempt row
+        attempts = db.exec(
+            select(DailyAttempt).where(
+                DailyAttempt.user_id == user.id,
+                DailyAttempt.play_date == today_str,
+            )
+        ).all()
         for att in attempts:
             db.delete(att)
-            reset_count += 1
-            
+
+        # Reset last_played_date so the user can play again
+        user.last_played_date = None
+        db.add(user)
         db.commit()
-        return {"status": "success", "message": f"Reset today's sprint for {username}", "reset_items": reset_count}
+
+        return {"ok": True}
 
 
 @app.on_event("startup")
@@ -2192,6 +2204,7 @@ def get_daily_quiz(
             else None
         ),
         "user": serialize_user(user),
+        "is_admin": str(user.telegram_id in ADMIN_TELEGRAM_IDS),
         "questions": translated,
     }
 

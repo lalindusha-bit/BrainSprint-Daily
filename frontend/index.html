@@ -194,6 +194,7 @@
         <button class="btn btn-secondary" onclick="copyReferral()">🎁 Invite (+50 🪙)</button>
       </div>
       <div class="subtext" style="text-align:center">Free-to-play daily skill quiz. No real-money betting.</div>
+      <button class="btn btn-secondary" id="btn-reset-admin" style="margin-top:4px;" onclick="showResetAdmin()">🔄 Reset Today (Admin)</button>
     </section>
 
     <!-- LEADERBOARD SCREEN -->
@@ -358,6 +359,7 @@
       showEnglish: false,
       showLocal: true,
       language: "si",
+      is_admin: false,
     };
 
     async function initLanguagePicker() {
@@ -525,6 +527,8 @@
       document.getElementById("home-best").textContent = `Best: ${u.best_streak} • Freezes: ${u.streak_freezes}`;
       document.getElementById("home-score").textContent = `${u.total_score} pts`;
       document.getElementById("home-user").textContent = `@${u.username}`;
+      const btnResetAdmin = document.getElementById("btn-reset-admin");
+      btnResetAdmin.style.display = state.is_admin ? "flex" : "none";
       const iqMap = {
         "Thinker": { tier: 1, range: "95–109", color: "var(--muted)", minPts: 0 },
         "Sharp Mind": { tier: 2, range: "110–119", color: "var(--accent-2)", minPts: 500 },
@@ -618,11 +622,23 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Failed to load quiz");
         state.user = data.user;
+        state.is_admin = Boolean(data.is_admin);
         state.questions = data.questions || [];
         state.alreadyPlayed = Boolean(data.already_played_today);
         renderUser();
       } catch (err) {
         showToast(err.message);
+      }
+    }
+
+    async function showResetAdmin() {
+      try {
+        const res = await fetch("/api/admin/reset-today", { method: "POST", headers: apiHeaders() });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || "Reset failed");
+        await loadDailyQuiz();
+      } catch (e) {
+        showToast(e.message);
       }
     }
 
