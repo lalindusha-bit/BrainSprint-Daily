@@ -595,11 +595,9 @@
         const res = await fetch("/api/config/monetization");
         if (res.ok) {
           state.monetization = await res.json();
-          if (state.monetization && state.monetization.adsgram_block_id) {
-            ensureAdsgramLoaded();
-          }
         }
       } catch (_) {}
+      ensureAdsgramLoaded();
     }
 
     async function loadDailyQuiz() {
@@ -850,8 +848,9 @@
     function closeShop() { document.getElementById("shop-modal").classList.add("hidden"); }
 
     async function watchRewardedAd(rewardType) {
-      const blockId = state.monetization && state.monetization.adsgram_block_id;
-      if (blockId && window.Adsgram) {
+      let blockId = state.monetization && state.monetization.adsgram_block_id;
+      if (!blockId) blockId = "66614";
+      if (window.Adsgram) {
         try {
           const AdController = window.Adsgram.init({ blockId });
           await AdController.show();
@@ -867,10 +866,10 @@
 
     async function claimAdReward(rewardType) {
       try {
-        const res = await fetch("/api/rewards/claim-ad", {
+        const res = await fetch("/api/reward/ad-bonus", {
           method: "POST",
           headers: apiHeaders(),
-          body: JSON.stringify({ init_data: state.initData || null, reward_type: rewardType }),
+          body: JSON.stringify({ init_data: state.initData || null, bonus_type: rewardType }),
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.detail || "Ad reward failed");

@@ -109,7 +109,8 @@ class SubmitQuizRequest(BaseModel):
 class AdBonusRequest(BaseModel):
     init_data: Optional[str] = None
     telegram_id: Optional[str] = None
-    bonus_type: str = "hint"  # "hint", "double_coins", or "use_hint"
+    bonus_type: Optional[str] = None  # "hint", "double_coins", or "use_hint"
+    reward_type: Optional[str] = None  # alias used by frontend
     question_id: Optional[int] = None
 
 
@@ -1938,6 +1939,103 @@ def health(session: Session = Depends(get_session)):
         "dev_mode": os.getenv("DEV_MODE", "1") == "1",
     }
 
+
+@app.get("/api/config/monetization")
+def get_monetization_config():
+    return {"adsgram_block_id": os.getenv("ADSGRAM_BLOCK_ID", "66614")}
+
+
+@app.post("/api/reward/ad-bonus")
+def reward_ad_bonus(
+    payload: AdBonusRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data or x_telegram_init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
+    user = get_or_create_user(session, tg_user)
+
+    bonus_type = payload.bonus_type or payload.reward_type or "hint"
+
+    if bonus_type == "hint":
+        user.hints_left += 1
+        message = "+1 Hint added via rewarded ad"
+    elif bonus_type == "double_coins":
+        user.coins += 25
+        message = "+25 Bonus Coins added via rewarded ad"
+    elif bonus_type == "use_hint":
+        if user.hints_left <= 0:
+            raise HTTPException(status_code=400, detail="No hints left")
+        user.hints_left -= 1
+        eliminate_index = None
+        if payload.question_id is not None:
+            q = session.get(QuizQuestion, payload.question_id)
+            if q:
+                wrong = [i for i in range(4) if i != q.correct_index]
+                eliminate_index = random.choice(wrong)
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        return {
+            "status": "ok",
+            "message": "Hint used",
+            "eliminate_index": eliminate_index,
+            "user": serialize_user(user),
+        }
+    else:
+        raise HTTPException(status_code=400, detail="Invalid bonus_type")
+
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return {"status": "ok", "message": message, "user": serialize_user(user)}
+
+
+@app.post("/api/rewards/claim-ad")
+def claim_ad_reward(
+    payload: AdBonusRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data or x_telegram_init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
+    user = get_or_create_user(session, tg_user)
+
+    bonus_type = payload.bonus_type or payload.reward_type or "hint"
+
+    if bonus_type == "hint":
+        user.hints_left += 1
+        message = "+1 Hint added via rewarded ad"
+    elif bonus_type == "double_coins":
+        user.coins += 25
+        message = "+25 Bonus Coins added via rewarded ad"
+    elif bonus_type == "use_hint":
+        if user.hints_left <= 0:
+            raise HTTPException(status_code=400, detail="No hints left")
+        user.hints_left -= 1
+        eliminate_index = None
+        if payload.question_id is not None:
+            q = session.get(QuizQuestion, payload.question_id)
+            if q:
+                wrong = [i for i in range(4) if i != q.correct_index]
+                eliminate_index = random.choice(wrong)
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+        return {
+            "status": "ok",
+            "message": "Hint used",
+            "eliminate_index": eliminate_index,
+            "user": serialize_user(user),
+        }
+    else:
+        raise HTTPException(status_code=400, detail="Invalid bonus_type")
+
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return {"status": "ok", "message": message, "user": serialize_user(user)}
+
 @app.get("/api/geo")
 def get_geo(
     cf_ipcountry: Optional[str] = Header(default=None, alias="CF-IPCountry"),
@@ -2177,50 +2275,6 @@ def get_leaderboard(session: Session = Depends(get_session)):
             for iq, title in [calculate_brain_iq(u.total_score, u.streak)]
         ]
     }
-
-
-@app.post("/api/reward/ad-bonus")
-def reward_ad_bonus(
-    payload: AdBonusRequest,
-    x_telegram_init_data: Optional[str] = Header(default=None),
-    session: Session = Depends(get_session),
-):
-    raw_init = payload.init_data or x_telegram_init_data
-    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
-    user = get_or_create_user(session, tg_user)
-
-    if payload.bonus_type == "hint":
-        user.hints_left += 1
-        message = "+1 Hint added via rewarded ad"
-    elif payload.bonus_type == "double_coins":
-        user.coins += 25
-        message = "+25 Bonus Coins added via rewarded ad"
-    elif payload.bonus_type == "use_hint":
-        if user.hints_left <= 0:
-            raise HTTPException(status_code=400, detail="No hints left")
-        user.hints_left -= 1
-        eliminate_index = None
-        if payload.question_id is not None:
-            q = session.get(QuizQuestion, payload.question_id)
-            if q:
-                wrong = [i for i in range(4) if i != q.correct_index]
-                eliminate_index = random.choice(wrong)
-        session.add(user)
-        session.commit()
-        session.refresh(user)
-        return {
-            "status": "ok",
-            "message": "Hint used",
-            "eliminate_index": eliminate_index,
-            "user": serialize_user(user),
-        }
-    else:
-        raise HTTPException(status_code=400, detail="Invalid bonus_type")
-
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return {"status": "ok", "message": message, "user": serialize_user(user)}
 
 
 @app.post("/api/stars/buy")
