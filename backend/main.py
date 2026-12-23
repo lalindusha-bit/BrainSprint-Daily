@@ -1547,25 +1547,26 @@ def get_session():
         yield session
 
 
+def _add_column_if_missing(session: Session, table_name: str, column_name: str, default_value: str = "") -> None:
+    """Add `column_name` to `table_name` if it does not already exist.
+
+    Uses SQLAlchemy's inspect() so this works on both SQLite and PostgreSQL.
+    """
+    from sqlalchemy import inspect
+
+    inspector = inspect(engine)
+    columns = {col["name"] for col in inspector.get_columns(table_name)}
+    if column_name not in columns:
+        session.exec(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {default_value}"))
+        session.commit()
+
+
 def init_db():
     SQLModel.metadata.create_all(engine)
-    # Migration: safe PRAGMA checks and column additions for user and quizquestion
+    # Migration: add missing columns (user.language, quizquestion.difficulty) for all DBs
     with Session(engine) as session:
-        try:
-            user_cols = [row[1] for row in session.exec(text("PRAGMA table_info(user)")).all()]
-            if "language" not in user_cols:
-                session.exec(text("ALTER TABLE user ADD COLUMN language TEXT DEFAULT ''"))
-                session.commit()
-        except Exception:
-            session.rollback()
-
-        try:
-            qq_cols = [row[1] for row in session.exec(text("PRAGMA table_info(quizquestion)")).all()]
-            if "difficulty" not in qq_cols:
-                session.exec(text("ALTER TABLE quizquestion ADD COLUMN difficulty TEXT DEFAULT 'medium'"))
-                session.commit()
-        except Exception:
-            session.rollback()
+        _add_column_if_missing(session, "user", "language")
+        _add_column_if_missing(session, "quizquestion", "difficulty")
 
         existing_count = len(session.exec(select(QuizQuestion)).all())
         if existing_count == 0:
