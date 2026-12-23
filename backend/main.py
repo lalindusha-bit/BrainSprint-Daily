@@ -10,7 +10,7 @@ from urllib import error as urllib_error
 from urllib import request as urllib_request
 from urllib.parse import parse_qsl
 
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -117,8 +117,14 @@ class AdBonusRequest(BaseModel):
 class StarsBuyRequest(BaseModel):
     init_data: Optional[str] = None
     telegram_id: Optional[str] = None
-    item: str  # "streak_freeze" or "hint_bundle"
+    item: str  # "streak_freeze" or "hint_bundle" or "hint_pack_5"
     payment_method: str = "stars"  # "stars" (mock/ready) or "coins"
+
+
+class CreateInvoiceRequest(BaseModel):
+    init_data: Optional[str] = None
+    telegram_id: Optional[str] = None
+    item: str  # "streak_freeze" or "hint_pack_5"
 
 
 class ReferralRequest(BaseModel):
@@ -2317,6 +2323,147 @@ def stars_buy(
         "message": msg,
         "user": serialize_user(user),
     }
+
+
+@app.post("/api/stars/create-invoice")
+@app.post("/api/payments/create-invoice")
+def stars_create_invoice(
+    payload: CreateInvoiceRequest,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    raw_init = payload.init_data or x_telegram_init_data
+    tg_user = verify_telegram_init_data(raw_init, payload.telegram_id)
+    user = get_or_create_user(session, tg_user)
+
+    # Map item to price in XTR (Telegram Stars)
+    # 1 Star = 1 XTR
+    price_star = 25  # streak_freeze costs 25 stars
+    price_hint = 10  # hint_pack_5 costs 10 stars
+
+    if payload.item == "streak_freeze":
+        title = "Streak Freeze"
+        description = "Remove streak freeze penalty, keep your day streak safe"
+        payload_stars = price_star
+    elif payload.item == "hint_pack_5":
+        title = "5 Hints Bundle"
+        description = "5 hints to use when you're stuck on a question"
+        payload_stars = price_hint
+    else:
+        raise HTTPException(status_code=400, detail="Unknown item")
+
+    # Create the invoice link via Telegram Bot API
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        raise HTTPException(status_code=500, detail="TELEGRAM_BOT_TOKEN not configured")
+
+    api_url = f"https://api.telegram.org/bot{bot_token}/createInvoiceLink"
+    payload_data = {
+        "title": title,
+        "description": description,
+        "currency": "XTR",
+        "prices": [{"label": title, "amount": payload_stars}],
+        "payload": f"brainsprint_{payload.item}",
+    }
+    try:
+        import urllib.request as urllib_request
+        req = urllib_request.Request(
+            api_url,
+            data=json.dumps(payload_data).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib_request.urlopen(req, timeout=10) as resp:
+            result = json.loads(resp.read().decode("utf-8"))
+        if not result.get("ok"):
+            raise HTTPException(status_code=500, detail=f"Telegram API error: {result}")
+        invoice_link = result["result"]["invoice_link"]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to create invoice: {e}")
+
+    return {
+        "status": "ok",
+        "invoice_link": invoice_link,
+        "item": payload.item,
+        "stars_required": payload_stars,
+        "user": serialize_user(user),
+    }
+
+
+@app.post("/api/telegram/webhook")
+async def telegram_webhook(
+    request: Request,
+    x_telegram_init_data: Optional[str] = Header(default=None),
+    session: Session = Depends(get_session),
+):
+    """Handle Telegram webhook updates: pre_checkout_query and successful_payment."""
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not bot_token:
+        raise HTTPException(status_code=500, detail="TELEGRAM_BOT_TOKEN not configured")
+
+    try:
+        body = json.loads(await request.json())
+    except Exception:
+        body = {}
+
+    update_id = body.get("update_id", 0)
+
+    # Handle pre_checkout_query
+    pre_checkout = body.get("pre_checkout_query")
+    if pre_checkout:
+        pre_checkout_query_id = pre_checkout["id"]
+        # Answer pre_checkout_query with ok=True
+        answer_url = f"https://api.telegram.org/bot{bot_token}/answerPreCheckoutQuery"
+        ans_payload = {
+            "pre_checkout_query_id": pre_checkout_query_id,
+            "ok": True,
+        }
+        try:
+            req = urllib_request.Request(
+                answer_url,
+                data=json.dumps(ans_payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib_request.urlopen(req, timeout=10) as resp:
+                ans_result = json.loads(resp.read().decode("utf-8"))
+            if not ans_result.get("ok"):
+                print(f"Warning: pre-checkout answer failed: {ans_result}")
+        except Exception as e:
+            print(f"Warning: pre-checkout answer error: {e}")
+        return {"status": "ok"}
+
+    # Handle successful_payment (inside message object from Telegram Update)
+    message = body.get("message", {})
+    payment = message.get("successful_payment")
+    if payment:
+        price_amount = payment.get("total_amount", 0)
+        # The payload we sent was "brainsprint_streak_freeze" or "brainsprint_hint_pack_5"
+        payload_ref = payment.get("invoice_payload", "")
+
+        # Credit the user based on what was purchased
+        # User info is in message.from
+        payer = message.get("from", {})
+        user = get_or_create_user(session, {"id": payer.get("id"), "username": payer.get("username", "player")})
+
+        if "streak_freeze" in payload_ref:
+            user.streak_freezes += 1
+            msg = "Streak Freeze purchased — your streak is now protected!"
+        elif "hint_pack_5" in payload_ref:
+            user.hints_left += 5
+            msg = "5 Hints Bundle purchased!"
+        else:
+            msg = "Payment received, but unknown item."
+
+        user.coins += price_amount  # also credit equivalent coins
+        session.add(user)
+        session.commit()
+        session.refresh(user)
+
+        return {"status": "ok", "message": msg, "user": serialize_user(user)}
+
+    # Unknown update
+    return {"status": "ignored"}
 
 
 @app.post("/api/referral")
