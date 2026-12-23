@@ -1551,13 +1551,15 @@ def _add_column_if_missing(session: Session, table_name: str, column_name: str, 
     """Add `column_name` to `table_name` if it does not already exist.
 
     Uses SQLAlchemy's inspect() so this works on both SQLite and PostgreSQL.
+    Identifiers are quoted so PostgreSQL accepts them safely.
     """
     from sqlalchemy import inspect
 
     inspector = inspect(engine)
     columns = {col["name"] for col in inspector.get_columns(table_name)}
     if column_name not in columns:
-        session.exec(text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {default_value}"))
+        quoted_default = f"'{default_value}'" if default_value else "''"
+        session.exec(text(f'ALTER TABLE "{table_name}" ADD COLUMN "{column_name}" TEXT DEFAULT {quoted_default}'))
         session.commit()
 
 
@@ -1565,8 +1567,8 @@ def init_db():
     SQLModel.metadata.create_all(engine)
     # Migration: add missing columns (user.language, quizquestion.difficulty) for all DBs
     with Session(engine) as session:
-        _add_column_if_missing(session, "user", "language")
-        _add_column_if_missing(session, "quizquestion", "difficulty")
+        _add_column_if_missing(session, "user", "language", default_value="")
+        _add_column_if_missing(session, "quizquestion", "difficulty", default_value="medium")
 
         existing_count = len(session.exec(select(QuizQuestion)).all())
         if existing_count == 0:
@@ -1942,7 +1944,10 @@ async def admin_reset_today(username: str = "lalindu_shalika", secret: str = "br
 
 @app.on_event("startup")
 def on_startup():
-    init_db()
+    try:
+        init_db()
+    except Exception as e:
+        print(f"ERROR during init_db: {e}")
 
 
 @app.get("/")
