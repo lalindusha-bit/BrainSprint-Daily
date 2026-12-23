@@ -1589,36 +1589,38 @@ def verify_telegram_init_data(
     init_data: Optional[str] = None,
     fallback_tg_id: Optional[str] = None,
     fallback_username: Optional[str] = None,
+    strict: Optional[bool] = None,
 ) -> dict:
     dev_mode = os.getenv("DEV_MODE", "1") == "1"
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 
-    # If no bot token is configured and no init_data, fall back to dev user
-    # so the API always returns data for the frontend to render
+    if strict is None:
+        strict = os.getenv("REQUIRE_TELEGRAM_AUTH", "0") == "1"
+
+    def guest():
+        return {"id": str(fallback_tg_id or "guest"), "username": fallback_username or "guest"}
+
+    def dev_user():
+        return {"id": str(fallback_tg_id or "dev_user_1"), "username": fallback_username or "dev_player"}
+
+    # If no bot token and no initData, fall back to guest so frontend can render
     if not bot_token and not init_data:
-        return {
-            "id": str(fallback_tg_id or "dev_user_1"),
-            "username": fallback_username or "dev_player",
-        }
+        return guest()
 
     if dev_mode and not init_data:
-        return {
-            "id": str(fallback_tg_id or "dev_user_1"),
-            "username": fallback_username or "dev_player",
-        }
+        return dev_user()
 
     if not init_data:
+        if not strict:
+            return guest()
         raise HTTPException(status_code=401, detail="Missing Telegram initData")
 
     parsed = dict(parse_qsl(init_data, keep_blank_values=True))
     received_hash = parsed.pop("hash", None)
 
     if not received_hash:
-        if dev_mode:
-            return {
-                "id": str(fallback_tg_id or "dev_user_1"),
-                "username": fallback_username or "dev_player",
-            }
+        if not strict:
+            return guest()
         raise HTTPException(status_code=401, detail="Missing hash in initData")
 
     if not bot_token:
@@ -1633,10 +1635,7 @@ def verify_telegram_init_data(
                     }
                 except json.JSONDecodeError:
                     pass
-            return {
-                "id": str(fallback_tg_id or "dev_user_1"),
-                "username": fallback_username or "dev_player",
-            }
+            return guest()
         raise HTTPException(status_code=500, detail="TELEGRAM_BOT_TOKEN not configured")
 
     data_check_string = "\n".join(f"{k}={v}" for k, v in sorted(parsed.items()))
@@ -1644,11 +1643,8 @@ def verify_telegram_init_data(
     calculated_hash = hmac.new(secret_key, data_check_string.encode("utf-8"), hashlib.sha256).hexdigest()
 
     if not hmac.compare_digest(calculated_hash, received_hash):
-        if dev_mode:
-            return {
-                "id": str(fallback_tg_id or "dev_user_1"),
-                "username": fallback_username or "dev_player",
-            }
+        if not strict:
+            return guest()
         raise HTTPException(status_code=401, detail="Invalid initData signature")
 
     user_info = json.loads(parsed.get("user", "{}"))
@@ -1916,6 +1912,26 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+@app.middleware("http")
+async def normalize_telegram_init_data(request: Request, call_next):
+    """If initData not in X-Telegram-Init-Data header, check Authorization: Bearer or query param init_data."""
+    headers = dict(request.scope.get("headers", []))
+    x_header = b"x-telegram-init-data"
+    has_init = any(h[0] == x_header for h in headers)
+    if not has_init:
+        auth = headers.get(b"authorization", b"").decode().strip()
+        if auth.lower().startswith("bearer "):
+            token = auth[len("bearer "):].strip()
+            headers[x_header] = token.encode()
+        else:
+            qs = request.query_params.get("init_data")
+            if qs:
+                headers[x_header] = qs.encode()
+        request.scope["headers"] = list(headers.items())
+    response = await call_next(request)
+    return response
+
 
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
