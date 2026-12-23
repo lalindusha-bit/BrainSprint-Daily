@@ -49,8 +49,15 @@ database_url = os.environ.get("DATABASE_URL")
 if database_url:
     parsed_url = urlparse(database_url)
     if parsed_url.scheme in ["postgres", "postgresql"]:
-        database_url = f"postgresql+psycopg2://{parsed_url.netloc}{parsed_url.path}{parsed_url.query}{parsed_url.fragment}"
-    engine = create_engine(database_url)
+        # Reconstruct URL properly preserving query params (urlparse drops leading '?')
+        query = f"?{parsed_url.query}" if parsed_url.query else ""
+        fragment = f"#{parsed_url.fragment}" if parsed_url.fragment else ""
+        database_url = f"postgresql+psycopg2://{parsed_url.netloc}{parsed_url.path}{query}{fragment}"
+    # Ensure sslmode=require for Neon (or any postgres)
+    connect_args = {}
+    if "neon.tech" in database_url or "sslmode" in (parsed_url.query if database_url else ""):
+        connect_args["sslmode"] = "require"
+    engine = create_engine(database_url, connect_args=connect_args)
 else:
     engine = create_engine(
         f"sqlite:///{DB_PATH}",
