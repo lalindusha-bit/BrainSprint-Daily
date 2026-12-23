@@ -3,3 +3,4 @@ uvicorn
 sqlmodel
 pydantic
 deep-translator
+psycopg2-binary

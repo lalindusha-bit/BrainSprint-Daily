@@ -43,10 +43,14 @@ with open(BASE_DIR / "questions_si.json", "r", encoding="utf-8") as f:
         item["question_en"].strip(): item for item in json.load(f).values()
     }
 
-engine = create_engine(
-    f"sqlite:///{DB_PATH}",
-    connect_args={"check_same_thread": False},
-)
+database_url = os.environ.get("DATABASE_URL")
+if database_url:
+    engine = create_engine(database_url)
+else:
+    engine = create_engine(
+        f"sqlite:///{DB_PATH}",
+        connect_args={"check_same_thread": False},
+    )
 
 
 class User(SQLModel, table=True):
