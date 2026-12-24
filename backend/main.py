@@ -2436,7 +2436,7 @@ def stars_create_invoice(
             result = json.loads(resp.read().decode("utf-8"))
         if not result.get("ok"):
             raise HTTPException(status_code=500, detail=f"Telegram API error: {result}")
-        invoice_link = result["result"]["invoice_link"]
+        invoice_link = result["result"]
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to create invoice: {e}")
 
